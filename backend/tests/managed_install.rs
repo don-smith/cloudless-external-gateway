@@ -1,10 +1,10 @@
+use cloudless_generated_package_backend::managed_install::{
+    Admitted, Approval, Disposition, ManagedInstaller,
+};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::{Path, PathBuf},
-};
-use teamarness_generated_package_backend::managed_install::{
-    Admitted, Approval, Disposition, ManagedInstaller,
 };
 fn digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
@@ -41,7 +41,7 @@ fn preview_is_read_only_and_initial_publication_requires_explicit_consent() {
     assert!(installer.apply(&plan, Approval::Automatic).is_err());
     installer.apply(&plan, Approval::Explicit).unwrap();
     assert_eq!(
-        fs::read(home.join(".local/bin/tmx")).unwrap(),
+        fs::read(home.join(".local/bin/cdls")).unwrap(),
         fs::read(source).unwrap()
     );
     let next = installer
@@ -64,16 +64,16 @@ fn admitted_source_mismatch_is_reload_not_installation() {
     assert!(!home.join(".local").exists());
 }
 
+use cloudless_generated_package_backend::managed_install::{
+    Boundary, InstallError, InstallFault, Recovery,
+};
 use std::{
     io::{BufRead, BufReader, Write},
     os::unix::fs::{PermissionsExt, symlink},
     sync::Arc,
 };
-use teamarness_generated_package_backend::managed_install::{
-    Boundary, InstallError, InstallFault, Recovery,
-};
 fn state(home: &Path) -> PathBuf {
-    home.join(".local/share/teamarness/external-gateway/managed")
+    home.join(".local/share/cloudless/external-gateway/managed")
 }
 fn install(home: &Path, source: &Path) {
     let i = ManagedInstaller::for_home(home).unwrap();
@@ -161,7 +161,7 @@ fn collisions_and_unknown_receipts_are_never_overwritten_even_explicitly() {
     ] {
         let (_t, home, source) = fixture();
         install(&home, &source);
-        let command = home.join(".local/bin/tmx");
+        let command = home.join(".local/bin/cdls");
         let receipt = state(&home).join("command.receipt");
         match kind {
             "unrelated" => {
@@ -235,7 +235,7 @@ fn stale_parent_source_and_copy_changes_fail_before_command_publication() {
                 fs::set_permissions(i.command_path(), fs::Permissions::from_mode(0o755)).unwrap();
             }
             "source" => fs::write(&source, b"substituted source").unwrap(),
-            "copy" => i = i.with_fault(Arc::new(Tamper(home.join(".local/bin/.tmx.tmp")))),
+            "copy" => i = i.with_fault(Arc::new(Tamper(home.join(".local/bin/.cdls.tmp")))),
             _ => unreachable!(),
         }
         assert!(i.apply(&p, Approval::Automatic).is_err(), "{kind}");
@@ -282,7 +282,7 @@ fn every_durable_boundary_restarts_only_from_exact_old_or_new_bytes() {
     ] {
         let (_t, home, source) = fixture();
         install(&home, &source);
-        let old = fs::read(home.join(".local/bin/tmx")).unwrap();
+        let old = fs::read(home.join(".local/bin/cdls")).unwrap();
         fs::write(&source, b"new admitted candidate").unwrap();
         let fresh = ManagedInstaller::for_home(&home).unwrap();
         let plan = fresh
@@ -353,7 +353,7 @@ fn recovery_never_adopts_arbitrary_bytes_or_abandoned_temporary_files() {
     i.with_fault(Arc::new(Fail(Boundary::ReceiptWrite)))
         .apply(&p, Approval::Automatic)
         .unwrap_err();
-    let command = home.join(".local/bin/tmx");
+    let command = home.join(".local/bin/cdls");
     fs::write(&command, b"arbitrary post-crash bytes").unwrap();
     let fresh = ManagedInstaller::for_home(&home).unwrap();
     assert_eq!(fresh.recover_command(), Err(InstallError::Collision));
@@ -370,7 +370,7 @@ fn moved_package_directory_does_not_affect_copied_command_or_later_refresh() {
     let (_t, home, source) = fixture();
     install(&home, &source);
     fs::rename(&source, home.join("moved-source")).unwrap();
-    let output = std::process::Command::new(home.join(".local/bin/tmx"))
+    let output = std::process::Command::new(home.join(".local/bin/cdls"))
         .output()
         .unwrap();
     assert!(output.status.success());
@@ -549,7 +549,7 @@ fn process_restart_at_every_boundary_completes_or_requires_explicit_recognized_r
 fn unrelated_command_temporary_file_is_a_collision_not_cleanup_authority() {
     let (_t, home, source) = fixture();
     install(&home, &source);
-    let temp = home.join(".local/bin/.tmx.tmp");
+    let temp = home.join(".local/bin/.cdls.tmp");
     fs::write(&temp, b"unrelated private bytes").unwrap();
     fs::set_permissions(&temp, fs::Permissions::from_mode(0o600)).unwrap();
     fs::write(&source, b"updated").unwrap();

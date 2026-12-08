@@ -1,13 +1,13 @@
 #![allow(dead_code)]
 use crate::membership_support;
+use cloudless_generated_package_backend::{
+    State, managed_install::Admitted, setup::BackendEnvironment,
+};
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
+use cloudless_package_sdk::{Context, Empty};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{path::PathBuf, sync::Arc};
-use teamarness_generated_package_backend::{
-    State, managed_install::Admitted, setup::BackendEnvironment,
-};
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
-use teamarness_package_sdk::{Context, Empty};
 pub struct Fixture {
     pub data: tempfile::TempDir,
     pub home: tempfile::TempDir,
@@ -79,7 +79,7 @@ impl Fixture {
         installation: &str,
     ) -> (Harness, Arc<State>) {
         let (tx, mut rx) = tokio::sync::mpsc::channel(1);
-        let r = teamarness_generated_package_backend::router_with_environment(e).request(
+        let r = cloudless_generated_package_backend::router_with_environment(e).request(
             "test.capture",
             move |c: Context<State>, _: Empty| {
                 let tx = tx.clone();
@@ -90,13 +90,13 @@ impl Fixture {
             },
         );
         let mut h = HarnessBuilder::new(r.into_backend())
-            .package_identity("dev.teamarness.external-gateway")
-            .package_version(teamarness_generated_package_backend::PACKAGE_VERSION)
+            .package_identity("team.cloudless.external-gateway")
+            .package_version(cloudless_generated_package_backend::PACKAGE_VERSION)
             .process_minor(1)
             .data_directory(self.data.path().canonicalize().unwrap())
             .installation(installation, "Local")
-            .capability("teamarness.membership", membership_support::present())
-            .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+            .capability("cloudless.membership", membership_support::present())
+            .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
             .start()
             .await;
         h.activate().await.unwrap();
@@ -106,8 +106,8 @@ impl Fixture {
     }
     pub fn connections(
         &self,
-    ) -> Vec<teamarness_generated_package_backend::client_store::Connection> {
-        teamarness_generated_package_backend::client_store::ClientStore::for_home(
+    ) -> Vec<cloudless_generated_package_backend::client_store::Connection> {
+        cloudless_generated_package_backend::client_store::ClientStore::for_home(
             &self.home.path().canonicalize().unwrap(),
         )
         .unwrap()

@@ -1,6 +1,7 @@
 //! Connection-owned subscriptions: separate capacity, bounded handoff and cancellation.
 use crate::{error, limits::*, policy::Policy};
 use bytes::Bytes;
+use cloudless_package_sdk::{BackendError, CancellationToken, CapabilitySubscription};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -10,7 +11,6 @@ use std::{
     },
     time::Duration,
 };
-use teamarness_package_sdk::{BackendError, CancellationToken, CapabilitySubscription};
 use tokio::{
     sync::{OwnedSemaphorePermit, Semaphore, mpsc, oneshot},
     task::JoinSet,

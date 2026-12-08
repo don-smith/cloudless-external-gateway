@@ -6,12 +6,12 @@ pub mod backend_environment;
 pub mod membership_support;
 use base64::{Engine, engine::general_purpose::STANDARD};
 
+use cloudless_generated_package_backend::State;
+use cloudless_package_sdk::BackendError;
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex};
-use teamarness_generated_package_backend::State;
-use teamarness_package_sdk::BackendError;
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 
 #[derive(Clone)]
 pub struct Provider {
@@ -104,7 +104,7 @@ impl Provider {
                 } else {
                     self.result.clone()
                 };
-                Ok(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":value}))
+                Ok(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":value}))
             }
             _ => panic!("unexpected method"),
         }
@@ -121,14 +121,14 @@ pub async fn start(provider: Arc<Mutex<Provider>>, directory: &std::path::Path) 
 pub async fn start_router(
     provider: Arc<Mutex<Provider>>,
     directory: &std::path::Path,
-    r: teamarness_package_sdk::Router<State>,
+    r: cloudless_package_sdk::Router<State>,
 ) -> Harness {
     let script = ScriptedCapability::new().calls(move |m, p| provider.lock().unwrap().call(m, p));
     let mut h = HarnessBuilder::new(r.into_backend())
         .data_directory(directory.canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script, 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script, 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -255,13 +255,13 @@ pub async fn scripted(
     armed: CapabilityPause,
 ) -> (
     Harness,
-    Arc<teamarness_generated_package_backend::policy::Policy>,
+    Arc<cloudless_generated_package_backend::policy::Policy>,
 ) {
     let (send, recv) = tokio::sync::oneshot::channel();
     let send = Arc::new(Mutex::new(Some(send)));
     let r = backend_environment::router().request(
         "test.capture",
-        move |ctx: teamarness_package_sdk::Context<State>, _: teamarness_package_sdk::Empty| {
+        move |ctx: cloudless_package_sdk::Context<State>, _: cloudless_package_sdk::Empty| {
             let send = send.clone();
             async move {
                 send.lock()
@@ -292,8 +292,8 @@ pub async fn scripted(
     let mut h = HarnessBuilder::new(r.into_backend())
         .data_directory(directory.canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script, 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script, 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();

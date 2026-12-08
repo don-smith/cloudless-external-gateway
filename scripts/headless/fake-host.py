@@ -10,7 +10,7 @@ import os
 import sys
 
 STATE = os.environ["FAKE_HOST_STATE"]
-IDENTITY = "dev.teamarness.external-gateway"
+IDENTITY = "team.cloudless.external-gateway"
 DIGEST = "d" * 64
 
 
@@ -93,7 +93,7 @@ def request(s, op, body):
     if op == "setup.inspect":
         cli_state = "installed" if g["cli"] else "missing"
         out({"cli": {"state": cli_state, "change": "none" if g["cli"] else "install", "issue": g.get("cli_issue"),
-                     "path": s["tmx"], "version": "1.1.0" if g["cli"] else None},
+                     "path": s["cdls"], "version": "1.1.0" if g["cli"] else None},
              "connection": {"state": g["connection"], "authority": "current" if g["connection"] == "connected" else "none",
                             "issue": None, "repair": g.get("repair", "none")},
              "recovery": {"state": "none", "intent": None}})

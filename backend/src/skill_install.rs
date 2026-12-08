@@ -2,8 +2,8 @@
 use crate::managed_install::{Admitted, ManagedInstaller, Recovery, Result};
 use crate::managed_install::{
     Boundary, InstallError, Journal, Kind, MAX_STATE, Observed, Pin, Receipt, SKILL_RECEIPT,
-    create, digest, directory_safe, discard_temp, encode, ensure_old, hash_file, hex, io, observed,
-    open_dir, parse, pending_journal, read_at,
+    SKILL_STAGE_PREFIX, create, digest, directory_safe, discard_temp, encode, ensure_old,
+    hash_file, hex, io, observed, open_dir, parse, pending_journal, read_at,
 };
 use rustix::fs::{self as sys, Mode};
 use std::{
@@ -11,7 +11,7 @@ use std::{
     io::Write,
     path::{Path, PathBuf},
 };
-pub const TEMPLATE: &str = include_str!("../resources/teamarness/SKILL.md");
+pub const TEMPLATE: &str = include_str!("../resources/cloudless/SKILL.md");
 /// Single-quote one literal POSIX shell word, including embedded apostrophes.
 pub fn quoted_command(path: &Path) -> Result<String> {
     let raw = path
@@ -22,7 +22,7 @@ pub fn quoted_command(path: &Path) -> Result<String> {
     }
     Ok(format!("'{}'", raw.replace('\'', "'\\''")))
 }
-/// The one portable skill rendering, shared by selected-folder publication and `tmx --skill`.
+/// The one portable skill rendering, shared by selected-folder publication and `cdls --skill`.
 pub fn render(command: &Path) -> Result<String> {
     Ok(TEMPLATE.replace("{{COMMAND}}", &quoted_command(command)?))
 }
@@ -97,7 +97,7 @@ impl ManagedInstaller {
         admitted.validate()?;
         let selected = Pin::capture(selected)?;
         selected.open()?;
-        let destination = Pin::capture(&selected.path.join("teamarness"))?;
+        let destination = Pin::capture(&selected.path.join("cloudless"))?;
         if destination.complete {
             check_skill_entries(&destination.open()?)?;
         }
@@ -105,7 +105,7 @@ impl ManagedInstaller {
         let pending = pending_journal(&state, "skill.journal")?;
         if destination.complete && pending.is_none() {
             let dir = destination.open()?;
-            for name in [".skill.tmp", ".teamarness-receipt.json.tmp"] {
+            for name in [".skill.tmp", ".cloudless-receipt.json.tmp"] {
                 if read_at(&dir, name, 0o600, 65536)?.is_some() {
                     return Err(InstallError::Collision);
                 }
@@ -220,7 +220,7 @@ impl ManagedInstaller {
                 &parent,
                 &stage_name,
                 &parent,
-                "teamarness",
+                "cloudless",
                 sys::RenameFlags::NOREPLACE,
             ))?;
             self.boundary(Boundary::OutputDirectorySync)?;
@@ -272,7 +272,7 @@ fn check_skill_entries(dir: &File) -> Result<()> {
             "SKILL.md",
             SKILL_RECEIPT,
             ".skill.tmp",
-            ".teamarness-receipt.json.tmp",
+            ".cloudless-receipt.json.tmp",
         ]
         .contains(&name)
         {
@@ -320,7 +320,7 @@ fn create_stage(parent: &File) -> Result<String> {
     for _ in 0..4 {
         let mut random = [0u8; 16];
         getrandom::fill(&mut random).map_err(|_| InstallError::Io)?;
-        let name = format!(".teamarness-{}.tmp", hex(&random));
+        let name = format!("{SKILL_STAGE_PREFIX}{}.tmp", hex(&random));
         match sys::mkdirat(parent, &name, Mode::RWXU) {
             Ok(()) => return Ok(name),
             Err(rustix::io::Errno::EXIST) => {}

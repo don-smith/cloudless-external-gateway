@@ -2,7 +2,7 @@
 // Applies Package Admission's rules to the assembled Package Directory, and smoke-launches it.
 //
 // This is the same verdict the Package Host reaches when it admits the Package, so a build that
-// passes here is one Teamarness will accept. It validates against this machine's native target,
+// passes here is one Cloudless will accept. It validates against this machine's native target,
 // or against `--target <triple>` when that is the native one. The validator's own default target
 // is never relied on. After the validator passes, the native Backend's picker and CLI entry
 // modes are smoke-tested.
@@ -20,7 +20,7 @@ import { exitCodeFor, nativeTarget, parseTargetArgs, selectTarget } from "./targ
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 try {
-  const sourceManifest = JSON.parse(await readFile(join(projectRoot, "teamarness.package.json"), "utf8"));
+  const sourceManifest = JSON.parse(await readFile(join(projectRoot, "cloudless.package.json"), "utf8"));
   const target = selectTarget({
     requested: parseTargetArgs(process.argv.slice(2)),
     native: nativeTarget({ cwd: projectRoot }),
@@ -33,9 +33,9 @@ try {
       "--quiet",
       "--locked",
       "-p",
-      "teamarness-package-contract",
+      "cloudless-package-contract",
       "--bin",
-      "teamarness-package-validate",
+      "cloudless-package-validate",
       "--",
       "directory",
       directory,
@@ -50,7 +50,7 @@ try {
   process.exitCode = result.status ?? 1;
   if (result.status === 0) {
     // The validator has admitted the assembled manifest, which declares only the native Backend.
-    const manifest = JSON.parse(await readFile(join(projectRoot, directory, "teamarness.package.json"), "utf8"));
+    const manifest = JSON.parse(await readFile(join(projectRoot, directory, "cloudless.package.json"), "utf8"));
     const backends = manifest.backends.filter((artifact) => artifact.target === target);
     if (backends.length !== 1) {
       throw new Error(`the assembled manifest declares ${backends.length} Backends for ${target}; expected exactly one`);

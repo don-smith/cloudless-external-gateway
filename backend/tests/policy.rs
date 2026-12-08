@@ -3,13 +3,13 @@
 mod backend_environment;
 mod membership_support;
 use base64::{Engine, engine::general_purpose::STANDARD};
+use cloudless_generated_package_backend::State;
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
+use cloudless_package_sdk::{BackendError, Context};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex};
-use teamarness_generated_package_backend::State;
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
-use teamarness_package_sdk::{BackendError, Context};
 
 #[derive(Clone)]
 struct Provider {
@@ -96,7 +96,7 @@ async fn start(provider: Arc<Mutex<Provider>>, directory: &std::path::Path) -> H
 async fn start_router(
     provider: Arc<Mutex<Provider>>,
     directory: &std::path::Path,
-    r: teamarness_package_sdk::Router<State>,
+    r: cloudless_package_sdk::Router<State>,
 ) -> Harness {
     let script = ScriptedCapability::new().calls(move |m, p| provider.lock().unwrap().call(m, p));
     let r = r.request("test.read", |c: Context<State>, p: Read| async move {
@@ -108,8 +108,8 @@ async fn start_router(
     let mut h = HarnessBuilder::new(r.into_backend())
         .data_directory(directory.canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script, 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script, 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -282,7 +282,7 @@ async fn changed_schema_provider_major_and_missing_host_selection_need_review() 
     p.lock().unwrap().enabled = true;
     p.lock().unwrap().provider = "dev.test.replacement".into();
     assert!(h.request("test.read", read.clone()).await.is_err());
-    p.lock().unwrap().provider = "dev.teamarness.conversations".into();
+    p.lock().unwrap().provider = "team.cloudless.conversations".into();
     assert!(h.request("test.read", read.clone()).await.is_err());
     p.lock().unwrap().provider = "dev.test.provider".into();
     p.lock().unwrap().major = 2;
@@ -318,7 +318,7 @@ async fn property_named_description_is_schema_not_an_annotation() {
 
 #[tokio::test]
 async fn failed_enable_never_publishes_tool_policy_even_when_host_selection_committed() {
-    use teamarness_generated_package_backend::{
+    use cloudless_generated_package_backend::{
         config::{StorageFault, WriteStage},
         tokens::OsEntropy,
     };

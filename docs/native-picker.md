@@ -7,13 +7,13 @@ the Linux Backend compiles none of them. On Linux (and any other non-macOS targe
 non-retryable `external_gateway.picker_unavailable`, before it takes picker
 capacity, hashes the admitted executable or spawns a helper. Setup that installs
 no skill, including the CLI and connection actions, is unaffected. On Linux the
-private `--tmx-picker` entry still validates the exact request and lifeline as
+private `--cdls-picker` entry still validates the exact request and lifeline as
 below, then emits the closed `picker_failed` error terminal; the private helper
 protocol and its error set are unchanged.
 
 The single admitted native executable has three entries: no arguments starts the
-Backend, basename `tmx` or `--tmx-cli` starts the offline-first CLI, and exactly
-`--tmx-picker` enters the private helper **before any Tokio Backend runtime**.
+Backend, basename `cdls` or `--cdls-cli` starts the offline-first CLI, and exactly
+`--cdls-picker` enters the private helper **before any Tokio Backend runtime**.
 Invalid arguments do not fall back to Host stdio. CLI help/version never opens
 AppKit, resolves a client home or starts a listener.
 

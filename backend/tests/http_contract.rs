@@ -1,6 +1,6 @@
 //! Verifies: TEAM.SYS.PKG-R03, R14. Independent examples validate against closed HTTP envelopes.
+use cloudless_package_contract::ui_contract::compile_ui_contract;
 use serde_json::{Value, json};
-use teamarness_package_contract::ui_contract::compile_ui_contract;
 #[test]
 fn http_examples_obey_closed_schemas_and_error_envelope() {
     let schema: Value =

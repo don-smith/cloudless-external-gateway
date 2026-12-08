@@ -1,17 +1,18 @@
-import { createFakePackageClient, createPackageRequestError } from "@teamarness/package-ui-sdk/testing";
-import { typedPackageClient } from "@teamarness/package-ui-sdk";
+import { createFakePackageClient, createPackageRequestError } from "@cloudless/package-ui-sdk/testing";
+import { typedPackageClient } from "@cloudless/package-ui-sdk";
 import { describe, expect, it } from "vitest";
 import type { PackageContract, SetupInspection, SetupStatus, Status } from "./contract.generated";
 import { setupView } from "./setup";
 import { Element, installDom, button, field, flush, deferred } from "./test-dom";
+import uiContract from "../../ui-contract.json";
 installDom();
 const idle: SetupStatus = { operationId: null, intent: null, phase: "idle", command: "unchanged", skill: "not-requested", access: "unchanged", error: null, commandPath: null, skillPath: null };
 const policy: Status = { desiredEnabled: false, tokens: [], running: false, port: null, storageFailed: false, warning: null, selectedContracts: 0, selectedTools: 0 };
-const facts: SetupInspection = { cli: { state: "installed", path: "/private/fixture/.local/bin/tmx", version: "1.1.0", change: "none", issue: null }, connection: { state: "not-connected", authority: "none", repair: "none", issue: null }, recovery: { state: "none", intent: null } };
+const facts: SetupInspection = { cli: { state: "installed", path: "/private/fixture/.local/bin/cdls", version: "1.1.0", change: "none", issue: null }, connection: { state: "not-connected", authority: "none", repair: "none", issue: null }, recovery: { state: "none", intent: null } };
 const connected: SetupInspection = { ...facts, connection: { state: "connected", authority: "current", repair: "none", issue: null } };
 const version = { installation: "opaque-owner", version: "1.1.0", sha256: "b".repeat(64) };
 const plan = { planId: "opaque-plan", intent: "connect", commandPath: facts.cli.path, skillPath: null, credentialChange: true, commandChange: { disposition: "unchanged", installed: version, proposed: version }, skillChange: "not-requested" };
-function fake(requests = {}) { return createFakePackageClient({ requests: { "external-gateway.setup.inspect": () => facts, "external-gateway.setup.status": () => idle, "external-gateway.setup.preview": p => { const { intent } = p as { intent: string }; return { ...plan, intent, credentialChange: ["connect", "rotate"].includes(intent), ...(intent === "install-skill" ? { skillChange: "publish", skillPath: "/chosen/teamarness" } : {}) }; }, "external-gateway.setup.apply": () => ({ operationId: "opaque-operation" }), ...requests }, subscriptions: { "external-gateway.setup.watch": () => undefined, "external-gateway.setup.choose-skill-folder": () => undefined } }); }
+function fake(requests = {}) { return createFakePackageClient({ contract: uiContract, requests: { "external-gateway.setup.inspect": () => facts, "external-gateway.setup.status": () => idle, "external-gateway.setup.preview": p => { const { intent } = p as { intent: string }; return { ...plan, intent, credentialChange: ["connect", "rotate"].includes(intent), ...(intent === "install-skill" ? { skillChange: "publish", skillPath: "/chosen/cloudless" } : {}) }; }, "external-gateway.setup.apply": () => ({ operationId: "opaque-operation" }), ...requests }, subscriptions: { "external-gateway.setup.watch": () => undefined, "external-gateway.setup.choose-skill-folder": () => undefined } }); }
 function start(client: ReturnType<typeof fake>) {
   const root = new Element("section"); const view = setupView(root as unknown as HTMLElement, typedPackageClient<PackageContract>(client.client)); view.update(policy);
   return { root, view };

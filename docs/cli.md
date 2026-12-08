@@ -1,28 +1,28 @@
 # Native CLI (interaction major 1)
 
-Each native Backend artifact (Apple Silicon macOS, or x86_64 Linux with glibc) also provides native `tmx` mode.
+Each native Backend artifact (Apple Silicon macOS, or x86_64 Linux with glibc) also provides native `cdls` mode.
 No Node, npm, source checkout or interpreter is needed at runtime. It provides ordinary operations, live subscriptions and recoverable managed
 command/skill setup with owning-Installation refresh, and native folder selection on macOS.
 No installed-access qualification is claimed.
 
 From an assembled Package Directory, use its absolute Backend executable path
-with `--tmx-cli --help`, `--tmx-cli --version` or `--tmx-cli --skill`. A copy named `tmx` selects CLI
+with `--cdls-cli --help`, `--cdls-cli --version` or `--cdls-cli --skill`. A copy named `cdls` selects CLI
 mode even without arguments. The admitted executable with no arguments remains
-the Backend. Invalid arguments never enter Host stdio. `--tmx-picker` is a private native-helper entry, not a CLI command. There is no public endpoint or credential-path option.
+the Backend. Invalid arguments never enter Host stdio. `--cdls-picker` is a private native-helper entry, not a CLI command. There is no public endpoint or credential-path option.
 
-To install and connect `tmx` on a node without the desktop Configuration page,
+To install and connect `cdls` on a node without the desktop Configuration page,
 follow [headless onboarding](headless-onboarding.md).
 
 ```text
-tmx workspaces
-tmx --workspace <id-or-exact-unique-name> status
-tmx --workspace <id-or-exact-unique-name> contracts [--cursor <opaque-cursor>]
-tmx --workspace <id-or-exact-unique-name> schema <contract> --major <number>
-tmx --workspace <id-or-exact-unique-name> guide <contract> --major <number>
-tmx --workspace <id-or-exact-unique-name> call <contract> <port> --major <number> --json '{}'
-tmx --workspace <id-or-exact-unique-name> call <contract> <port> --major <number> --input <file|->
-tmx --workspace <id-or-exact-unique-name> subscribe <contract> <port> --major <number> --json null --until-cancelled
-tmx --workspace <id-or-exact-unique-name> subscribe <contract> <port> --major <number> --input <file|-> --for 2m [--max-events 10]
+cdls workspaces
+cdls --workspace <id-or-exact-unique-name> status
+cdls --workspace <id-or-exact-unique-name> contracts [--cursor <opaque-cursor>]
+cdls --workspace <id-or-exact-unique-name> schema <contract> --major <number>
+cdls --workspace <id-or-exact-unique-name> guide <contract> --major <number>
+cdls --workspace <id-or-exact-unique-name> call <contract> <port> --major <number> --json '{}'
+cdls --workspace <id-or-exact-unique-name> call <contract> <port> --major <number> --input <file|->
+cdls --workspace <id-or-exact-unique-name> subscribe <contract> <port> --major <number> --json null --until-cancelled
+cdls --workspace <id-or-exact-unique-name> subscribe <contract> <port> --major <number> --input <file|-> --for 2m [--max-events 10]
 ```
 
 Help, version, licenses and skill output are offline. `workspaces` lists only locally configured connections,
@@ -148,7 +148,7 @@ stream, let an external writer own the file, for example in zsh/bash:
 
 ```sh
 set -o pipefail
-tmx --workspace Acme subscribe dev.example.provider changes --major 1 --json null --until-cancelled | tee events.ndjson
+cdls --workspace Acme subscribe dev.example.provider changes --major 1 --json null --until-cancelled | tee events.ndjson
 ```
 
 `pipefail` prevents a successful `tee` exit from hiding a failed CLI observation.
@@ -160,8 +160,8 @@ five seconds and closes its socket; it cannot guarantee the writer's disk I/O.
 The server still persists **verifiers only** under its supplied Package Data
 Directory (configVersion 1, migrating to 2 only on managed authority commit). ClientStore format 1 intentionally persists bearer
 credentials in owned private OS-user files at
-`~/.local/share/teamarness/external-gateway/`. The fixed managed command path is
-`~/.local/bin/tmx`; PATH setup is optional and shell startup files are not edited.
+`~/.local/share/cloudless/external-gateway/`. The fixed managed command path is
+`~/.local/bin/cdls`; PATH setup is optional and shell startup files are not edited.
 The portable skill must not include this private store path or credentials.
 
 Production resolves the effective OS user's home from the OS account database,
@@ -197,11 +197,11 @@ Never put them in source, a project, skill, prompt, diagnostics or evidence.
 ## Automated injected-home driver
 
 ```sh
-cargo build --locked -p teamarness-generated-package-backend --example cli-fixture
+cargo build --locked -p cloudless-generated-package-backend --example cli-fixture
 ```
 
 `backend/tests/support/cli_fixture.rs` calls the same CLI library but requires
-`TEAMARNESS_FIXTURE_HOME` to name an absolute physical private test root. It has
+`CLOUDLESS_FIXTURE_HOME` to name an absolute physical private test root. It has
 no fallback. Cargo's `target/debug/examples/cli-fixture` (or its configured target
 directory) is **not assembled into dist**. Fixture-backed tests do not qualify
 production home resolution or an acquired installed artifact. The Backend fixture described below injects the same isolation, not just the CLI. Real installed
@@ -235,7 +235,7 @@ completes a matching already-published new output or reports explicit repair;
 it never promotes temporary bytes or adopts arbitrary output. Failed sync can
 leave effects visible: it is not a rollback guarantee.
 
-A selected physical folder receives only `teamarness/SKILL.md` and its secret-free
+A selected physical folder receives only `cloudless/SKILL.md` and its secret-free
 receipt (owned 0600 files; new directory 0700). The portable resource is embedded
 in the executable and substitutes one safely quoted absolute command path,
 including spaces/apostrophes. It contains no credential, default Workspace,
@@ -319,11 +319,11 @@ admission before stopping Policy and joining/checkpointing accepted disk work.
 
 ### Backend fixture for real-Host qualification
 
-Build `cargo build --locked -p teamarness-generated-package-backend --example
+Build `cargo build --locked -p cloudless-generated-package-backend --example
 backend-fixture` from the recorded clean revision. Its entry lives in
 `backend/tests/support/backend_fixture.rs`, links the same router/Backend modules
 and is never assembled into production `dist`. Backend mode requires
-`TEAMARNESS_FIXTURE_ROOT` to name an existing canonical, owned, exact-0700 physical
+`CLOUDLESS_FIXTURE_ROOT` to name an existing canonical, owned, exact-0700 physical
 directory before SDK stdio starts. At SDK activation it creates/validates an owned
 0700 child using descriptor-relative no-follow operations under that pinned root.
 The child name is lowercase hexadecimal SHA-256 of the canonical lowercase
@@ -332,9 +332,9 @@ bytes). All Workspaces of one Installation share this home; different Installati
 have separate homes. Workspace ID and cwd never affect the child name. Unsafe or
 replaced roots/children fail closed without repair or ordinary-home fallback.
 
-The same fixture bytes, including a managed copy whose basename is `tmx`, use the
+The same fixture bytes, including a managed copy whose basename is `cdls`, use the
 shared pre-runtime selector and production CLI library. For each CLI process set
-`TEAMARNESS_FIXTURE_HOME` to the exact existing canonical owned-0700 child derived
+`CLOUDLESS_FIXTURE_HOME` to the exact existing canonical owned-0700 child derived
 above. CLI mode never rederives it or requires ROOT. Picker mode dispatches before
 both environment checks, preserving the private request/lifeline protocol without
 home/root effects. No fixture environment variable is read by production entry.
@@ -349,14 +349,14 @@ production dist or substitute fixture hashes for the production artifact. These
 are injected-home qualification results, not production OS-home/native installation evidence.
 Installed checks require the disposable OS account/home and M1–M5 observations.
 
-`tmx --licenses` prints embedded third-party license texts and their source
+`cdls --licenses` prints embedded third-party license texts and their source
 provenance offline, before home lookup, sockets or AppKit. Like help/version it
 needs no Workspace and accepts no other options. The same native artifact retains
 these notices after managed copy or Package Directory movement.
 
-### Manual skill installation with `tmx --skill`
+### Manual skill installation with `cdls --skill`
 
-`tmx --skill` (or `<executable> --tmx-cli --skill`) prints the portable skill to
+`cdls --skill` (or `<executable> --cdls-cli --skill`) prints the portable skill to
 stdout, offline. It does no home lookup, client-store read, network or Host
 work, and does not start AppKit. Like `--licenses`, it accepts no other options.
 The output is the same rendering that selected-folder publication writes, byte
@@ -370,9 +370,9 @@ names that copy:
 ```sh
 (
   umask 077
-  dir="$HOME/<agent skill folder>/teamarness"
+  dir="$HOME/<agent skill folder>/cloudless"
   mkdir -p "$dir" &&
-    ~/.local/bin/tmx --skill > "$dir/SKILL.md.tmp" &&
+    ~/.local/bin/cdls --skill > "$dir/SKILL.md.tmp" &&
     mv "$dir/SKILL.md.tmp" "$dir/SKILL.md"
 )
 ```
@@ -384,7 +384,7 @@ inside the quotes.
 The subshell's `umask 077` keeps new folders and the new file owner-only without
 changing the calling shell's umask; existing folders keep their modes. The
 commands are chained with `&&`, and the skill is written to `SKILL.md.tmp`
-before it replaces `SKILL.md`. If `tmx --skill` fails, the chain stops and any
+before it replaces `SKILL.md`. If `cdls --skill` fails, the chain stops and any
 existing `SKILL.md` is unchanged; delete `SKILL.md.tmp` and run it again.
 
 If you run it from another copy, such as a Package Directory's Backend

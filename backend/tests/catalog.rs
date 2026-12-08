@@ -1,11 +1,11 @@
 //! Verifies: TEAM.SYS.PKG-R03, R13, R19. Bounded discovery through typed UI and SDK v3.
-use http_support::backend_environment;
-use http_support::membership_support;
-use serde_json::{Value, json};
-use teamarness_package_sdk::{
+use cloudless_package_sdk::{
     BackendError,
     testing::{HarnessBuilder, ScriptedCapability},
 };
+use http_support::backend_environment;
+use http_support::membership_support;
+use serde_json::{Value, json};
 fn row(n: usize) -> Value {
     json!({"contract":format!("dev.test.contract{n:03}"),"major":1,"minor":0,"description":"Read","available":true,"enabled":false,"enabledMajor":null,"metadataSha256":"b".repeat(64),"provider":{"identity":"dev.test.provider","version":"1.0.0","displayName":"Unknown","description":null},"guideEligibility":"missing","routeRevision":"a".repeat(64)})
 }
@@ -25,8 +25,8 @@ async fn one_ui_request_reads_one_bounded_host_page_and_never_enables_it() {
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script.clone(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script.clone(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -61,8 +61,8 @@ async fn catalog_churn_restarts_once_then_refuses_without_dispatch() {
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script.clone(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script.clone(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -86,13 +86,13 @@ async fn conversations_contract_and_provider_identities_support_exact_explicit_s
         let dir = tempfile::tempdir().unwrap();
         let mut provider = http_support::Provider::new();
         let contract = if contract_identity {
-            "dev.teamarness.conversations"
+            "team.cloudless.conversations"
         } else {
             "dev.test.reads"
         };
         provider.document["contracts"][0]["identity"] = contract.into();
         if !contract_identity {
-            provider.provider = "dev.teamarness.conversations".into();
+            provider.provider = "team.cloudless.conversations".into();
         }
         let identity = provider.provider.clone();
         let p = std::sync::Arc::new(std::sync::Mutex::new(provider));
@@ -133,8 +133,8 @@ async fn oversized_summary_page_is_refused_not_truncated() {
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script, 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script, 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();

@@ -23,7 +23,7 @@ if sys.version_info < (3, 11):
     print("external-gateway-setup: python3 3.11 or later is required", file=sys.stderr)
     sys.exit(2)
 
-IDENTITY = "dev.teamarness.external-gateway"
+IDENTITY = "team.cloudless.external-gateway"
 PREFIX = "external-gateway."
 RUNNING_PHASES = {"accepted", "prepared", "outputs", "committed"}
 POLL_SECONDS = 120
@@ -35,15 +35,15 @@ TEMPLATE = '''# External Gateway headless setup answers.
 # Running it again with the same answers changes nothing. "~" expands to your home directory.
 
 # Host location.
-host_app = "~/.local/lib/teamarness-headless/teamarness-headless"
-host_data_dir = "~/.local/share/teamarness-headless"
+host_app = "~/.local/lib/cloudless-headless/cloudless-headless"
+host_data_dir = "~/.local/share/cloudless-headless"
 
-# Package Directory to register. Copy dist/dev.teamarness.external-gateway/ here first.
+# Package Directory to register. Copy dist/team.cloudless.external-gateway/ here first.
 # No symbolic links, and no parent directory may be group- or other-writable.
-package_dir = "~/.local/lib/teamarness-packages/dev.teamarness.external-gateway"
+package_dir = "~/.local/lib/cloudless-packages/team.cloudless.external-gateway"
 
 # Installing the Package accepts native-code risks. It runs with your account's authority:
-#   filesystem: writes ~/.local/bin/tmx and a private client store under ~/.local/share
+#   filesystem: writes ~/.local/bin/cdls and a private client store under ~/.local/share
 #   network:    listens on a 127.0.0.1 port
 #   process:    runs getent to find your home directory
 # Set to true to accept. Required only when the Package is not yet installed.
@@ -61,20 +61,20 @@ listener = true
 # false skips connecting; setup never disconnects, repairs or rotates.
 connect = true
 
-# Tools to expose to external agents through tmx. This is the whole selection: each run
+# Tools to expose to external agents through cdls. This is the whole selection: each run
 # selects exactly these tools, and turns off every other tool and every Package it does not name.
 #   tools = "all"   every tool of every available Package
 tools = "all"
 
 # To expose less, delete the line above, uncomment [tools] and the Packages you want, and
 # trim their lists. A Package you leave commented out is not exposed. A Package can also be
-# "all", for example "dev.teamarness.conversations" = "all". runtime.guide is not a
+# "all", for example "team.cloudless.conversations" = "all". runtime.guide is not a
 # selectable tool, so it is never listed.
 # [tools]
-# "dev.teamarness.backlog" = ["backlog.changed", "ticket.create", "ticket.get", "ticket.list", "ticket.update"]
-# "dev.teamarness.conversations" = ["channel.list", "message.changes", "message.page", "message.post", "messages.changed"]
-# "dev.teamarness.documents" = ["comment.add", "comment.changes", "comment.thread", "comments.changed", "document.create", "document.list", "document.markdown", "document.revise", "documents.changed"]
-# "dev.teamarness.exhibits" = ["draft.delete", "draft.update", "exhibit.list", "exhibit.read", "file.put", "file.read", "file.text", "file.write", "files.missing"]
+# "team.cloudless.backlog" = ["backlog.changed", "ticket.create", "ticket.get", "ticket.list", "ticket.update"]
+# "team.cloudless.conversations" = ["channel.list", "message.changes", "message.page", "message.post", "messages.changed"]
+# "team.cloudless.documents" = ["comment.add", "comment.changes", "comment.thread", "comments.changed", "document.create", "document.list", "document.markdown", "document.revise", "documents.changed"]
+# "team.cloudless.exhibits" = ["draft.delete", "draft.update", "exhibit.list", "exhibit.read", "file.put", "file.read", "file.text", "file.write", "files.missing"]
 '''
 
 KEYS = {
@@ -245,7 +245,7 @@ def resolve_workspace(host, a):
     else:
         matches = [r for r in rows if r.get("name") == wanted]
     if not matches:
-        raise Stop(f"workspace {wanted!r} matches no Workspace on this Host; list them with: tm workspace list (after: source ~/.config/teamarness-headless/helpers.sh)", 2)
+        raise Stop(f"workspace {wanted!r} matches no Workspace on this Host; list them with: tm workspace list (after: source ~/.config/cloudless-headless/helpers.sh)", 2)
     if len(matches) > 1:
         ids = ", ".join(r["id"] for r in matches)
         raise Stop(f"workspace {wanted!r} matches more than one Workspace ({ids}); set workspace to one of these IDs", 2)
@@ -456,10 +456,10 @@ def step_check(cli, w):
         p = subprocess.run([path, "--workspace", w, "status"], capture_output=True, text=True, timeout=30)
         out = json.loads(p.stdout)
     except Exception:
-        raise Stop(f"check tmx status failed; run: {path} --workspace {w} status")
+        raise Stop(f"check cdls status failed; run: {path} --workspace {w} status")
     if p.returncode != 0 or out.get("reachable") is not True:
-        raise Stop(f"check tmx status not reachable; run: {path} --workspace {w} status")
-    report("unchanged", f"check tmx reaches {out.get('endpoint')}")
+        raise Stop(f"check cdls status not reachable; run: {path} --workspace {w} status")
+    report("unchanged", f"check cdls reaches {out.get('endpoint')}")
 
 def apply(path):
     a = load_answers(path)
@@ -504,7 +504,7 @@ HELP = """usage: external-gateway-setup --print-template [<path>]
        external-gateway-setup --answers <file>
        external-gateway-setup --help
 
-Sets up External Gateway on a headless Teamarness Host from an answers file.
+Sets up External Gateway on a headless Cloudless Host from an answers file.
 
   --print-template [<path>]  Write a commented answers template to stdout, or to a new file.
   --answers <file>           Apply the answers. Safe to run again: it changes only what differs.

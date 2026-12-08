@@ -3,6 +3,8 @@
 #![allow(dead_code)]
 use super::Provider;
 use crate::http_support::backend_environment;
+use cloudless_generated_package_backend::{State, policy::Policy};
+use cloudless_package_sdk::{Context, Empty, Package};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -12,8 +14,6 @@ use std::{
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use teamarness_generated_package_backend::{State, policy::Policy};
-use teamarness_package_sdk::{Context, Empty, Package};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt, DuplexStream},
     sync::{Notify, mpsc, oneshot},
@@ -36,7 +36,7 @@ pub struct Fixture {
     pub opens: mpsc::UnboundedReceiver<(String, Value)>,
     pub policy: Arc<Policy>,
     pump: JoinHandle<()>,
-    service: JoinHandle<Result<(), teamarness_package_sdk::SdkError>>,
+    service: JoinHandle<Result<(), cloudless_package_sdk::SdkError>>,
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
@@ -89,7 +89,7 @@ impl Peer {
     pub async fn send(&self, id: &str, value: Value) -> bool {
         self.send_payload(
             id,
-            json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":value}),
+            json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":value}),
         )
         .await
     }
@@ -140,7 +140,7 @@ impl Fixture {
         directory: &std::path::Path,
         provider: Arc<Mutex<Provider>>,
         hold: bool,
-        fault: Option<Arc<dyn teamarness_generated_package_backend::config::StorageFault>>,
+        fault: Option<Arc<dyn cloudless_generated_package_backend::config::StorageFault>>,
     ) -> Self {
         let (mut host_read, sdk_write) = tokio::io::duplex(1 << 20);
         let (sdk_read, host_write) = tokio::io::duplex(1 << 20);
@@ -148,7 +148,7 @@ impl Fixture {
         let capture = Arc::new(Mutex::new(Some(capture)));
         let router = if let Some(fault) = fault {
             backend_environment::router_with_storage_fault(
-                Arc::new(teamarness_generated_package_backend::tokens::OsEntropy),
+                Arc::new(cloudless_generated_package_backend::tokens::OsEntropy),
                 Some(fault),
             )
         } else {
@@ -180,7 +180,7 @@ impl Fixture {
             membership: Default::default(),
             present: Arc::new(AtomicBool::new(true)),
         };
-        peer.write(json!({"kind":"initialize","nonce":"bm9uY2U","package":{"identity":"dev.teamarness.external-gateway","version":"1.0.0","manifestDigest":"a".repeat(64),"backendDigest":"b".repeat(64)},"uiContractDigest":"c".repeat(64),"processGeneration":"1","workspace":{"id":"workspace1","name":"Workspace"},"installation":{"identity":"b".repeat(64),"displayName":"Local"},"dataDirectory":{"path":directory.canonicalize().unwrap(),"continuityId":"Y29udGludWl0eQ"},"protocol":{"major":1,"minor":1},"capabilities":[{"identity":"teamarness.membership","grant":"bWVtYmVyc2hpcA","major":1,"minor":0},{"identity":"teamarness.package-ports","grant":"cG9ydHM","major":3,"minor":0}],"limits":{"maxFrameBytes":1048576,"maxInFlightEachDirection":32,"maxWriterFrames":64,"maxWriterBytes":8388608,"initialStreamCredit":32}})).await;
+        peer.write(json!({"kind":"initialize","nonce":"bm9uY2U","package":{"identity":"team.cloudless.external-gateway","version":"1.0.0","manifestDigest":"a".repeat(64),"backendDigest":"b".repeat(64)},"uiContractDigest":"c".repeat(64),"processGeneration":"1","workspace":{"id":"workspace1","name":"Workspace"},"installation":{"identity":"b".repeat(64),"displayName":"Local"},"dataDirectory":{"path":directory.canonicalize().unwrap(),"continuityId":"Y29udGludWl0eQ"},"protocol":{"major":1,"minor":1},"capabilities":[{"identity":"cloudless.membership","grant":"bWVtYmVyc2hpcA","major":1,"minor":0},{"identity":"cloudless.package-ports","grant":"cG9ydHM","major":3,"minor":0}],"limits":{"maxFrameBytes":1048576,"maxInFlightEachDirection":32,"maxWriterFrames":64,"maxWriterBytes":8388608,"initialStreamCredit":32}})).await;
         assert_eq!(read(&mut host_read).await["kind"], "initialized");
         let (tx, opens) = mpsc::unbounded_channel();
         let pump_peer = peer.clone();

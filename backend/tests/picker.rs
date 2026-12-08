@@ -1,5 +1,5 @@
 //! Private pipe fixtures are protocol evidence, not actual AppKit qualification.
-use teamarness_generated_package_backend::picker::{HelperResult, parse_response};
+use cloudless_generated_package_backend::picker::{HelperResult, parse_response};
 #[test]
 fn exact_closed_protocol_and_utf8_path_frame_bounds() {
     assert!(matches!(

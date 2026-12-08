@@ -1,16 +1,16 @@
 //! Bounded Person metadata and metadata-derived Port dispatch. No known-Provider allowlist or all-schema cache.
 use crate::error;
-use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
-use teamarness_package_contract::port_contract::{CompiledPortContracts, PortKind};
-use teamarness_package_sdk::{
+use cloudless_package_contract::port_contract::{CompiledPortContracts, PortKind};
+use cloudless_package_sdk::{
     BackendError,
     ports_v3::{
         ContractSummaryV3, GuideEligibility, PortAccessV3, PortClientV3, PortContractRef,
         PortPageV3,
     },
 };
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
@@ -199,7 +199,7 @@ impl Catalog {
                         .map_err(|_| error("busy"))?;
                     tokio::task::spawn_blocking(move || {
                         let _permit = permit;
-                        teamarness_package_contract::port_contract::compile_port_contracts(&bytes)
+                        cloudless_package_contract::port_contract::compile_port_contracts(&bytes)
                     })
                     .await
                     .map_err(|_| error("unavailable"))?
@@ -251,7 +251,7 @@ impl Catalog {
         observed: &Observed,
         port: &str,
         request: Value,
-    ) -> Result<teamarness_package_sdk::CapabilitySubscription, BackendError> {
+    ) -> Result<cloudless_package_sdk::CapabilitySubscription, BackendError> {
         match observed.shape(port) {
             Some(Shape::StreamingQuery) => {
                 self.client

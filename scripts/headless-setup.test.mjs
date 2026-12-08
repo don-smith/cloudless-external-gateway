@@ -23,22 +23,22 @@ function fixture(overrides = {}) {
   const host = join(root, "host-app");
   writeFileSync(host, `#!/bin/sh\nexec python3 -I ${JSON.stringify(fakeHost)} "$@"\n`);
   chmodSync(host, 0o755);
-  const tmx = join(root, "tmx");
-  writeFileSync(tmx, `#!/bin/sh\necho '{"reachable":true,"endpoint":"http://127.0.0.1:40000","workspace":{"id":"${W}"}}'\n`);
-  chmodSync(tmx, 0o755);
-  const packageDir = join(root, "packages/dev.teamarness.external-gateway");
+  const cdls = join(root, "cdls");
+  writeFileSync(cdls, `#!/bin/sh\necho '{"reachable":true,"endpoint":"http://127.0.0.1:40000","workspace":{"id":"${W}"}}'\n`);
+  chmodSync(cdls, 0o755);
+  const packageDir = join(root, "packages/team.cloudless.external-gateway");
   mkdirSync(packageDir, { recursive: true });
   const state = {
     workspace: W,
     registered: null,
-    tmx,
+    cdls,
     log: [],
     faults: {},
     gateway: { cli: false, connection: "not-connected", listener: false },
     catalog: {
-      "dev.teamarness.backlog": { provider: "dev.teamarness.backlog", enabled: false, selected_tools: [], ports: ["runtime.guide", "ticket.create", "ticket.get", "ticket.list"] },
-      "dev.teamarness.conversations": { provider: "dev.teamarness.conversations", enabled: false, selected_tools: [], ports: ["channel.list", "message.post", "runtime.guide"] },
-      "dev.teamarness.documents": { provider: "dev.teamarness.documents", enabled: false, selected_tools: [], ports: Array.from({ length: 40 }, (_, i) => `doc.port${i}`) },
+      "team.cloudless.backlog": { provider: "team.cloudless.backlog", enabled: false, selected_tools: [], ports: ["runtime.guide", "ticket.create", "ticket.get", "ticket.list"] },
+      "team.cloudless.conversations": { provider: "team.cloudless.conversations", enabled: false, selected_tools: [], ports: ["channel.list", "message.post", "runtime.guide"] },
+      "team.cloudless.documents": { provider: "team.cloudless.documents", enabled: false, selected_tools: [], ports: Array.from({ length: 40 }, (_, i) => `doc.port${i}`) },
     },
   };
   for (const [key, value] of Object.entries(overrides)) state[key] = typeof value === "object" && value && !Array.isArray(value) ? { ...state[key], ...value } : value;
@@ -124,13 +124,13 @@ test("a fresh run sets everything up in order, and a rerun changes nothing", () 
   assert.match(first.stdout, /^changed: cli installed/m);
   assert.match(first.stdout, /^changed: listener on, port 40000/m);
   assert.match(first.stdout, /^changed: connection connected/m);
-  assert.match(first.stdout, /^changed: tools dev\.teamarness\.backlog \+3 -0 \(3 selected\)$/m);
-  assert.match(first.stdout, /^changed: tools dev\.teamarness\.documents \+40 -0 \(40 selected\)$/m);
-  assert.match(first.stdout, /^unchanged: check tmx reaches http:\/\/127\.0\.0\.1:40000/m);
+  assert.match(first.stdout, /^changed: tools team\.cloudless\.backlog \+3 -0 \(3 selected\)$/m);
+  assert.match(first.stdout, /^changed: tools team\.cloudless\.documents \+40 -0 \(40 selected\)$/m);
+  assert.match(first.stdout, /^unchanged: check cdls reaches http:\/\/127\.0\.0\.1:40000/m);
   assert.match(first.stdout, /^summary: 7 changed, 1 unchanged, 0 stopped$/m);
   const order = first.state.log.map((entry) => entry.split(" ")[0]);
   assert.deepEqual(order.slice(0, 5), ["packages.install", "setup.apply", "listener.set", "setup.apply", "package.set"]);
-  assert.ok(!first.state.catalog["dev.teamarness.backlog"].selected_tools.includes("runtime.guide"));
+  assert.ok(!first.state.catalog["team.cloudless.backlog"].selected_tools.includes("runtime.guide"));
   assert.doesNotMatch(first.stdout + first.stderr, /plan-secret/);
 
   const rerun = run(f, ["--answers", file]);
@@ -143,21 +143,21 @@ test("a fresh run sets everything up in order, and a rerun changes nothing", () 
 test("a per-contract tool list is the whole selection: unlisted tools and Packages are turned off", () => {
   const f = fixture();
   const pre = JSON.parse(readFileSync(f.statePath, "utf8"));
-  pre.catalog["dev.teamarness.conversations"].enabled = true;
-  pre.catalog["dev.teamarness.conversations"].selected_tools = ["channel.list"];
-  pre.catalog["dev.teamarness.backlog"].enabled = true;
-  pre.catalog["dev.teamarness.backlog"].selected_tools = ["ticket.create", "ticket.get"];
+  pre.catalog["team.cloudless.conversations"].enabled = true;
+  pre.catalog["team.cloudless.conversations"].selected_tools = ["channel.list"];
+  pre.catalog["team.cloudless.backlog"].enabled = true;
+  pre.catalog["team.cloudless.backlog"].selected_tools = ["ticket.create", "ticket.get"];
   writeFileSync(f.statePath, JSON.stringify(pre));
-  const file = answers(f, '[tools]\n"dev.teamarness.backlog" = ["ticket.get", "ticket.list"]');
+  const file = answers(f, '[tools]\n"team.cloudless.backlog" = ["ticket.get", "ticket.list"]');
   const out = run(f, ["--answers", file]);
   assert.equal(out.status, 0, out.stdout + out.stderr);
-  assert.deepEqual(out.state.catalog["dev.teamarness.backlog"].selected_tools, ["ticket.get", "ticket.list"]);
-  assert.equal(out.state.catalog["dev.teamarness.conversations"].enabled, false);
-  assert.deepEqual(out.state.catalog["dev.teamarness.conversations"].selected_tools, []);
-  assert.deepEqual(out.state.catalog["dev.teamarness.documents"].selected_tools, []);
-  assert.match(out.stdout, /^changed: tools dev\.teamarness\.conversations turned off \(-1\)$/m);
-  assert.match(out.stdout, /^unchanged: tools dev\.teamarness\.documents not exposed$/m);
-  assert.match(out.stdout, /^changed: tools dev\.teamarness\.backlog \+1 -1 \(2 selected\)$/m);
+  assert.deepEqual(out.state.catalog["team.cloudless.backlog"].selected_tools, ["ticket.get", "ticket.list"]);
+  assert.equal(out.state.catalog["team.cloudless.conversations"].enabled, false);
+  assert.deepEqual(out.state.catalog["team.cloudless.conversations"].selected_tools, []);
+  assert.deepEqual(out.state.catalog["team.cloudless.documents"].selected_tools, []);
+  assert.match(out.stdout, /^changed: tools team\.cloudless\.conversations turned off \(-1\)$/m);
+  assert.match(out.stdout, /^unchanged: tools team\.cloudless\.documents not exposed$/m);
+  assert.match(out.stdout, /^changed: tools team\.cloudless\.backlog \+1 -1 \(2 selected\)$/m);
   const removals = out.state.log.findIndex((e) => e.startsWith("package.set"));
   const firstAdd = out.state.log.findIndex((e) => e.startsWith("tool.set") && e.includes('"enabled": true'));
   assert.ok(removals < firstAdd, "removals come before additions");
@@ -170,25 +170,25 @@ test("narrowing from all removes the tools no longer listed", () => {
   const f = fixture();
   const first = run(f, ["--answers", answers(f)]);
   assert.equal(first.status, 0, first.stdout + first.stderr);
-  const out = run(f, ["--answers", answers(f, '[tools]\n"dev.teamarness.conversations" = ["channel.list"]')]);
+  const out = run(f, ["--answers", answers(f, '[tools]\n"team.cloudless.conversations" = ["channel.list"]')]);
   assert.equal(out.status, 0, out.stdout + out.stderr);
-  assert.deepEqual(out.state.catalog["dev.teamarness.conversations"].selected_tools, ["channel.list"]);
-  assert.equal(out.state.catalog["dev.teamarness.backlog"].enabled, false);
-  assert.equal(out.state.catalog["dev.teamarness.documents"].enabled, false);
-  assert.match(out.stdout, /^changed: tools dev\.teamarness\.documents turned off \(-40\)$/m);
-  assert.match(out.stdout, /^changed: tools dev\.teamarness\.conversations \+0 -1 \(1 selected\)$/m);
+  assert.deepEqual(out.state.catalog["team.cloudless.conversations"].selected_tools, ["channel.list"]);
+  assert.equal(out.state.catalog["team.cloudless.backlog"].enabled, false);
+  assert.equal(out.state.catalog["team.cloudless.documents"].enabled, false);
+  assert.match(out.stdout, /^changed: tools team\.cloudless\.documents turned off \(-40\)$/m);
+  assert.match(out.stdout, /^changed: tools team\.cloudless\.conversations \+0 -1 \(1 selected\)$/m);
 });
 
 test("an unavailable contract keeps its saved selection", () => {
   const f = fixture({ gateway: { cli: true, connection: "connected", listener: true } });
   const pre = JSON.parse(readFileSync(f.statePath, "utf8"));
   pre.registered = f.packageDir;
-  Object.assign(pre.catalog["dev.teamarness.documents"], { available: false, enabled: true, selected_tools: ["doc.port1"] });
+  Object.assign(pre.catalog["team.cloudless.documents"], { available: false, enabled: true, selected_tools: ["doc.port1"] });
   writeFileSync(f.statePath, JSON.stringify(pre));
   const out = run(f, ["--answers", answers(f)]);
   assert.equal(out.status, 0, out.stdout + out.stderr);
-  assert.deepEqual(out.state.catalog["dev.teamarness.documents"].selected_tools, ["doc.port1"]);
-  assert.match(out.stdout, /^unchanged: tools dev\.teamarness\.documents unavailable; its saved selection is left as is$/m);
+  assert.deepEqual(out.state.catalog["team.cloudless.documents"].selected_tools, ["doc.port1"]);
+  assert.match(out.stdout, /^unchanged: tools team\.cloudless\.documents unavailable; its saved selection is left as is$/m);
 });
 
 test("an uncertain connect stops at once with an inspect command, and makes no later change", () => {
@@ -216,11 +216,11 @@ test("a tool that needs review stops without selecting tools in that contract", 
   const f = fixture({ gateway: { cli: true, connection: "connected", listener: true } });
   const pre = JSON.parse(readFileSync(f.statePath, "utf8"));
   pre.registered = f.packageDir;
-  pre.catalog["dev.teamarness.backlog"].review = ["ticket.get"];
+  pre.catalog["team.cloudless.backlog"].review = ["ticket.get"];
   writeFileSync(f.statePath, JSON.stringify(pre));
   const out = run(f, ["--answers", answers(f)]);
   assert.equal(out.status, 1);
-  assert.match(out.stdout, /^stopped: tools dev\.teamarness\.backlog needs review for: ticket\.get/m);
+  assert.match(out.stdout, /^stopped: tools team\.cloudless\.backlog needs review for: ticket\.get/m);
   assert.ok(!out.state.log.some((entry) => entry.startsWith("tool.set") && entry.includes("backlog")));
 });
 
@@ -235,7 +235,7 @@ test("a connection that needs repair stops without repairing", () => {
   assert.deepEqual(out.state.log, []);
 });
 
-test("a cli issue stops before installing tmx", () => {
+test("a cli issue stops before installing cdls", () => {
   const f = fixture({ gateway: { cli_issue: "external_gateway.output_unsafe" } });
   const out = run(f, ["--answers", answers(f)]);
   assert.equal(out.status, 1);
@@ -244,7 +244,7 @@ test("a cli issue stops before installing tmx", () => {
 });
 
 test("a registration from another directory stops without installing", () => {
-  const f = fixture({ registered: "/elsewhere/dev.teamarness.external-gateway" });
+  const f = fixture({ registered: "/elsewhere/team.cloudless.external-gateway" });
   const out = run(f, ["--answers", answers(f)]);
   assert.equal(out.status, 1);
   assert.match(out.stdout, /^stopped: package registered from a different directory/m);
@@ -257,12 +257,12 @@ test("an unknown contract or port is invalid input", () => {
   pre.registered = f.packageDir;
   pre.gateway = { cli: true, connection: "connected", listener: true };
   writeFileSync(f.statePath, JSON.stringify(pre));
-  const missing = run(f, ["--answers", answers(f, '[tools]\n"dev.teamarness.nope" = "all"')]);
+  const missing = run(f, ["--answers", answers(f, '[tools]\n"team.cloudless.nope" = "all"')]);
   assert.equal(missing.status, 2);
-  assert.match(missing.stdout, /^stopped: tools contract dev\.teamarness\.nope is not available/m);
-  const port = run(f, ["--answers", answers(f, '[tools]\n"dev.teamarness.backlog" = ["ticket.nope"]')]);
+  assert.match(missing.stdout, /^stopped: tools contract team\.cloudless\.nope is not available/m);
+  const port = run(f, ["--answers", answers(f, '[tools]\n"team.cloudless.backlog" = ["ticket.nope"]')]);
   assert.equal(port.status, 2);
-  assert.match(port.stdout, /^stopped: tools dev\.teamarness\.backlog has no eligible port\(s\): ticket\.nope/m);
+  assert.match(port.stdout, /^stopped: tools team\.cloudless\.backlog has no eligible port\(s\): ticket\.nope/m);
   assert.deepEqual(port.state.log, [], "invalid tools input changes nothing");
 });
 
@@ -314,7 +314,7 @@ function templateTools() {
 
 test("the template's commented [tools] table uncomments into a valid answers file that selects every listed tool", () => {
   const { text, tools } = templateTools();
-  assert.deepEqual(Object.keys(tools).sort(), ["dev.teamarness.backlog", "dev.teamarness.conversations", "dev.teamarness.documents", "dev.teamarness.exhibits"]);
+  assert.deepEqual(Object.keys(tools).sort(), ["team.cloudless.backlog", "team.cloudless.conversations", "team.cloudless.documents", "team.cloudless.exhibits"]);
   for (const ports of Object.values(tools)) {
     assert.ok(!ports.includes("runtime.guide"));
     assert.deepEqual(ports, [...ports].sort());
@@ -322,7 +322,7 @@ test("the template's commented [tools] table uncomments into a valid answers fil
   const catalog = {};
   for (const [c, ports] of Object.entries(tools)) catalog[c] = { provider: c, enabled: false, selected_tools: [], ports: ["runtime.guide", ...ports] };
   const f = fixture({ catalog });
-  const uncommented = text.replace(/^tools = "all"\n/m, "").replace(/^# (\[tools\]|"dev\.)/gm, "$1");
+  const uncommented = text.replace(/^tools = "all"\n/m, "").replace(/^# (\[tools\]|"team\.cloudless\.)/gm, "$1");
   const path = join(f.root, "template-answers.toml");
   writeFileSync(path, uncommented.replace(/^(host_app|host_data_dir|package_dir|workspace|accept_native_code_risks) = .*$/gm, (line, k) => `${k} = ${{
     host_app: JSON.stringify(f.host), host_data_dir: JSON.stringify(join(f.root, "data")), package_dir: JSON.stringify(f.packageDir),
@@ -332,10 +332,10 @@ test("the template's commented [tools] table uncomments into a valid answers fil
   for (const [c, ports] of Object.entries(tools)) assert.deepEqual([...out.state.catalog[c].selected_tools].sort(), ports);
 });
 
-// The template lists the Provider tools by name. Set TEAMARNESS_CHECKOUT to a Teamarness checkout
+// The template lists the Provider tools by name. Set CLOUDLESS_CHECKOUT to a Cloudless checkout
 // to compare the list with the Providers' ports.json, so a Provider change shows up as a failure.
-const checkout = process.env.TEAMARNESS_CHECKOUT;
-test("the template's tool list matches the Provider contracts", { skip: checkout ? false : "set TEAMARNESS_CHECKOUT to a Teamarness checkout to compare" }, () => {
+const checkout = process.env.CLOUDLESS_CHECKOUT;
+test("the template's tool list matches the Provider contracts", { skip: checkout ? false : "set CLOUDLESS_CHECKOUT to a Cloudless checkout to compare" }, () => {
   const expected = {};
   const packages = join(checkout, "packages");
   for (const name of readdirSync(packages)) {

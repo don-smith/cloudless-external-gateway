@@ -1,6 +1,6 @@
 # Direct dependency notices
 
-This project is MIT OR Apache-2.0. Vendored Teamarness trees retain their original LICENSE and source notices; `teamarness-authoring.json` pins their source revision/digests.
+This project is MIT OR Apache-2.0. Vendored Cloudless trees retain their original LICENSE and source notices; `cloudless-authoring.json` pins their source revision/digests.
 
 G-owned direct Rust dependencies use exact versions in Cargo.toml and Cargo.lock: base64, bytes, getrandom, http, http-body-util, hyper, hyper-util, jsonschema, mime, rustix, semver, serde, serde_json, sha2, subtle, tempfile and tokio. Their registry packages carry authoritative license metadata and complete upstream notices. The build does not copy or alter their source. Rustix 1.1.4 is Apache-2.0 OR Apache-2.0 WITH LLVM-exception OR MIT; the LLVM exception text is part of its upstream crate. This safe filesystem dependency is G-only and explicitly approved; it does not alter SDK provenance.
 
@@ -57,7 +57,7 @@ license clearance. Required notices are embedded in
 `backend/resources/THIRD_PARTY_NOTICES.json` with per-component source URLs, tags,
 registry versions, authors and literal-text checksums. The static resource also
 retains encountered existing production notices, including rustix LLVM exception
-and Teamarness notices (114 native normal dependency components across both
+and Cloudless notices (114 native normal dependency components across both
 supported targets, 83 distinct literal notices). The component list is the union
 of `cargo tree -e normal` for `aarch64-apple-darwin` (113 components) and
 `x86_64-unknown-linux-gnu` (104 components): ten chooser components are macOS-only,
@@ -66,16 +66,16 @@ license files are byte-identical to rustix's stored texts and are referenced by
 SHA-256; its COPYRIGHT names linux-raw-sys, so that text is stored literally. A
 given binary may not contain every listed component. Missing split-crate notices use the identical repository
 release source, not invented text. No general notice generator/updater was added.
-Installed users retrieve the complete resource via offline `tmx --licenses`;
+Installed users retrieve the complete resource via offline `cdls --licenses`;
 final assembly compares those bytes in explicit and basename CLI modes. Thus
 source-free delivery retains notices without adding another artifact category;
-vendored Teamarness notices are unchanged. No license or digest check is waived.
+vendored Cloudless notices are unchanged. No license or digest check is waived.
 Final `otool -L` (macOS) or `ldd` (Linux) inspection records system library
 dependencies separately from native/manual acquired-artifact execution qualification.
 
 The resource is a JSON-escaped UTF-8 string so literal upstream CRLF/trailing
 spaces are retained without whitespace-check exceptions. The 297,656 decoded
-bytes have SHA-256 `6bee8926c87f2657779ce17a234f958c7c57440e60bf97e572e659f38dfc4fe7`;
+bytes have SHA-256 `ff2bb4dd66109387117ba7142049b608ec58a2d225ee4712d06adde9785e243f`;
 per-notice original byte hashes remain inside the decoded provenance. Exact raw
 RFD source notice is also an independent test fixture. Native tests pin original
 CRLF/trailing spaces; assembly compares a separate JavaScript JSON decode against

@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! Standalone Person-authorized exact-tool policy and bounded loopback HTTP.
-pub const PACKAGE_VERSION: &str = env!("TEAMARNESS_PACKAGE_VERSION");
+pub const PACKAGE_VERSION: &str = env!("CLOUDLESS_PACKAGE_VERSION");
 pub mod catalog;
 pub mod cli;
 pub mod client_store;
@@ -17,11 +17,11 @@ pub mod setup;
 pub mod skill_install;
 mod streams;
 pub mod tokens;
+use cloudless_package_sdk::{BackendError, Context, Empty, Router, event_channel};
 use policy::{Change, Policy};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
-use teamarness_package_sdk::{BackendError, Context, Empty, Router, event_channel};
 
 pub fn error(code: &str) -> BackendError {
     BackendError::new(
@@ -99,7 +99,7 @@ pub fn router_with_environment_and_entropy(
         let workspace=json!({"id":activation.initialization().workspace().id,"name":activation.initialization().workspace().name});
         let path=activation.data_directory().to_owned();let entropy=entropy.clone();let fault=environment.storage_fault.clone();let environment=environment.clone();let init=activation.initialization().clone();
         let membership=membership::Monitor::new(activation.initialization(),activation.capabilities().clone());
-        let client=teamarness_package_sdk::ports_v3::PortClientV3::from_initialization(activation.initialization(),activation.capabilities().clone());
+        let client=cloudless_package_sdk::ports_v3::PortClientV3::from_initialization(activation.initialization(),activation.capabilities().clone());
         async move {
             let client=client?;
             let membership=membership?;

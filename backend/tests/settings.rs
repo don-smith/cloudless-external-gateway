@@ -1,10 +1,10 @@
 //! Verifies: TEAM.SYS.PKG-R05, R13, R19. Unavailable selections through the typed UI seam.
 use http_support::backend_environment;
 mod http_support;
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 use http_support::*;
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 
 async fn setup(
     dir: &std::path::Path,
@@ -33,8 +33,8 @@ async fn setup(
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script, 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script, 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();

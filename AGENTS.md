@@ -1,12 +1,12 @@
 # Working on External Gateway
 
-This repository contains the standalone Teamarness Package `dev.teamarness.external-gateway`. Read this file before changing its contract, Backend, UI, persisted data, dependencies, or build output.
+This repository contains the standalone Cloudless Package `team.cloudless.external-gateway`. Read this file before changing its contract, Backend, UI, persisted data, dependencies, or build output.
 
 ## The system this Package joins
 
-Teamarness is a local-first, peer-to-peer team workspace. A team can use one desktop application while Packages provide separate product capabilities.
+Cloudless is a local-first, peer-to-peer team workspace. A team can use one desktop application while Packages provide separate product capabilities.
 
-The Teamarness Core Runtime owns authority and behavior shared by Packages:
+The Cloudless Core Runtime owns authority and behavior shared by Packages:
 
 - Installation identity;
 - Workspace creation and selection;
@@ -14,9 +14,9 @@ The Teamarness Core Runtime owns authority and behavior shared by Packages:
 - Package lifecycle; and
 - implementations of declared Semantic Capabilities.
 
-The Teamarness Shell owns desktop navigation and Package UI mounting. The Package Host admits Package bytes, starts Package Backends, routes declared requests, supplies Workspace context and data paths, and supervises Backend processes.
+The Cloudless Shell owns desktop navigation and Package UI mounting. The Package Host admits Package bytes, starts Package Backends, routes declared requests, supplies Workspace context and data paths, and supervises Backend processes.
 
-This Package owns its product domain. That includes its request schemas, domain rules, validation, records, migrations, projections, policy, Backend behavior, and UI. Keep product-specific behavior here rather than expecting a change to the Teamarness Core Runtime, Shell, or Package Host.
+This Package owns its product domain. That includes its request schemas, domain rules, validation, records, migrations, projections, policy, Backend behavior, and UI. Keep product-specific behavior here rather than expecting a change to the Cloudless Core Runtime, Shell, or Package Host.
 
 ## Runtime path
 
@@ -25,7 +25,7 @@ A normal request follows this path:
 ```text
 Package UI
   -> mount-scoped PackageClient
-  -> Teamarness Package Host
+  -> Cloudless Package Host
   -> supervised Package Backend
   -> Package-owned behavior or data
   -> response through the same declared contract
@@ -33,13 +33,13 @@ Package UI
 
 `ui-contract.json` defines the requests that may cross this path. Treat it as the shared boundary between the UI and Backend. Change the contract before implementing a new request on either side.
 
-This Package consumes only `teamarness.workspace-context` 1.0, `teamarness.package-ports` 3.0 and `teamarness.membership` 1.0. It has eager activation, main and settings views, closed typed configuration requests and `external-gateway.status.watch`. It provides no Ports and declares no known consumed Ports. It supports the targets `aarch64-apple-darwin` and `x86_64-unknown-linux-gnu`. The source manifest declares a placeholder Backend for each, and a native-only build assembles a Package Directory that declares only the target it built (`scripts/targets.mjs`). The Backend requires process 1.1 and serves bounded authenticated IPv4 HTTP and confirmed NDJSON; the UI provides main/settings views, bounded catalog controls, one-time tokens and secret-free onboarding.
+This Package consumes only `cloudless.workspace-context` 1.0, `cloudless.package-ports` 3.0 and `cloudless.membership` 1.0. It has eager activation, main and settings views, closed typed configuration requests and `external-gateway.status.watch`. It provides no Ports and declares no known consumed Ports. It supports the targets `aarch64-apple-darwin` and `x86_64-unknown-linux-gnu`. The source manifest declares a placeholder Backend for each, and a native-only build assembles a Package Directory that declares only the target it built (`scripts/targets.mjs`). The Backend requires process 1.1 and serves bounded authenticated IPv4 HTTP and confirmed NDJSON; the UI provides main/settings views, bounded catalog controls, one-time tokens and secret-free onboarding.
 
 ## Project map
 
 | Path | Responsibility |
 |---|---|
-| `teamarness.package.json` | Declares Package identity, compatibility, Backend artifacts, UI artifacts, the UI contract, assets, and required capabilities. |
+| `cloudless.package.json` | Declares Package identity, compatibility, Backend artifacts, UI artifacts, the UI contract, assets, and required capabilities. |
 | `ui-contract.json` | Contains closed JSON schemas for every UI request, response, subscription request, and event. |
 | `backend/src/lib.rs` | Owns domain behavior, lifecycle handling, validation, and Package data. |
 | `backend/src/main.rs` | Starts the Backend through the vendored SDK. Keep it thin. |
@@ -53,13 +53,13 @@ This Package consumes only `teamarness.workspace-context` 1.0, `teamarness.packa
 | `scripts/assemble-package.mjs` | Assembles final Backend, UI, contract, and manifest bytes for one native target into `dist/`. Imported by `build-package.mjs` and its tests; it has no command line of its own. |
 | `scripts/validate-dist.mjs` | Applies Package Admission's rules to `dist/` for the native target, smoke-launches the Backend, then smoke-tests its picker and CLI entry modes. |
 | `scripts/verify-vendor.mjs` | Fails when a vendored SDK file no longer matches recorded provenance. |
-| `scripts/headless/external-gateway-setup` | Headless answers-file setup (Bash plus `python3 -I`). It drives existing Host operator commands and Gateway requests, read-first and with no retries. The build copies it to `dist/external-gateway-setup`, beside the Package Directory and never inside it. `scripts/headless-setup.test.mjs` drives it against `scripts/headless/fake-host.py`. The answers file is the whole tool selection. The template lists every Provider tool by name; with `TEAMARNESS_CHECKOUT` set, the tests compare that list with the Providers' `ports.json`. |
-| `vendor/teamarness/` | Contains the generated copies of the Package Process Protocol and SDK source used by this project. |
-| `teamarness-authoring.json` | Records template, protocol, UI host, SDK provenance, and request namespace information. |
+| `scripts/headless/external-gateway-setup` | Headless answers-file setup (Bash plus `python3 -I`). It drives existing Host operator commands and Gateway requests, read-first and with no retries. The build copies it to `dist/external-gateway-setup`, beside the Package Directory and never inside it. `scripts/headless-setup.test.mjs` drives it against `scripts/headless/fake-host.py`. The answers file is the whole tool selection. The template lists every Provider tool by name; with `CLOUDLESS_CHECKOUT` set, the tests compare that list with the Providers' `ports.json`. |
+| `vendor/cloudless/` | Contains the generated copies of the Package Process Protocol and SDK source used by this project. |
+| `cloudless-authoring.json` | Records template, protocol, UI host, SDK provenance, and request namespace information. |
 | `Cargo.lock` and `package-lock.json` | Lock this project's Rust and JavaScript dependency graphs. Commit both. |
 | `dist/` | Generated Package Directory output. Never edit it by hand. |
 
-The root Cargo and npm workspaces belong to this Package project. This project must build without a Teamarness checkout path.
+The root Cargo and npm workspaces belong to this Package project. This project must build without a Cloudless checkout path.
 
 ## Design rules
 
@@ -93,9 +93,9 @@ Prefer deterministic pure functions for rules that can be expressed that way. Te
 When generated output includes a seed, revision, mode, or other value that is meant to affect the result, test the result itself. Use fixed inputs at the pure behavior seam and prove both directions: equal inputs produce equal output, and selected unequal inputs produce unequal output. A test is wrong if only metadata changes while the meaningful output stays fixed.
 
 
-The Backend receives its Package Data Directory at activation, as `Activation::data_directory()`. Use that supplied path. Do not hard-code an application-data path, inspect Teamarness databases, or store Package records in the project directory.
+The Backend receives its Package Data Directory at activation, as `Activation::data_directory()`. Use that supplied path. Do not hard-code an application-data path, inspect Cloudless databases, or store Package records in the project directory.
 
-A Package Data Directory belongs to one Package Identity, Workspace, and Installation. Data is not global across Workspaces. Teamarness does not inspect, migrate, back up, delete, synchronize, or share Package-owned files for you.
+A Package Data Directory belongs to one Package Identity, Workspace, and Installation. Data is not global across Workspaces. Cloudless does not inspect, migrate, back up, delete, synchronize, or share Package-owned files for you.
 
 Keep lifecycle operations bounded. The vendored SDK handles the Package Process Protocol and control-frame machinery: build a `Router`, register typed handlers, and let the activation hook produce the state those handlers share. Do not hand-write protocol frames.
 
@@ -119,11 +119,11 @@ The SDK owns the codes that are not about this product: `package.not_active`, `p
 
 ### Testing the Backend without frames
 
-`backend/tests/` drives the Backend through `teamarness_package_sdk::testing::{HarnessBuilder, Harness}`: activate, request, subscribe, suspend, recover, dispose, shutdown — with a real temporary Package Data Directory and no hand-built frames. `assert_router_matches_contract` proves the router and `ui-contract.json` declare the same operations, so a contract change without a handler fails the tests.
+`backend/tests/` drives the Backend through `cloudless_package_sdk::testing::{HarnessBuilder, Harness}`: activate, request, subscribe, suspend, recover, dispose, shutdown — with a real temporary Package Data Directory and no hand-built frames. `assert_router_matches_contract` proves the router and `ui-contract.json` declare the same operations, so a contract change without a handler fails the tests.
 
 ### Typed UI requests
 
-The UI calls `typedPackageClient<PackageContract>(context.client)`, whose types come from `ui-contract.json` through `teamarness-contract-types`. Change the contract first, then run `npm run contract-types --workspace generated-package-ui` to regenerate `ui/src/contract.generated.ts` and commit it. `npm run typecheck` fails when the committed types are stale, and the UI cannot name an operation or build a payload the contract does not describe.
+The UI calls `typedPackageClient<PackageContract>(context.client)`, whose types come from `ui-contract.json` through `cloudless-contract-types`. Change the contract first, then run `npm run contract-types --workspace generated-package-ui` to regenerate `ui/src/contract.generated.ts` and commit it. `npm run typecheck` fails when the committed types are stale, and the UI cannot name an operation or build a payload the contract does not describe.
 
 Adopt Package CSS with `adoptPackageStyles(context.root, ...)` and drop it in the unmount. Present a failure with `describePackageError(error)`, and ignore an aborted request with `isAbortError(error)`.
 
@@ -139,15 +139,15 @@ Use semantic controls and accessible names. Mark purely decorative content outsi
 
 ### Treat P2P and capabilities as explicit dependencies
 
-Teamarness is a P2P application, but that does not make Package records synchronized. Do not open direct peer connections or assume access to Core Runtime transport, identities, keys, membership state, databases, or secrets.
+Cloudless is a P2P application, but that does not make Package records synchronized. Do not open direct peer connections or assume access to Core Runtime transport, identities, keys, membership state, databases, or secrets.
 
-A Package uses Teamarness-owned authority only through versioned Semantic Capabilities declared in `teamarness.package.json` and granted by the host. Add a capability only when the product requires it. Define the behavior and failure cases before changing the manifest.
+A Package uses Cloudless-owned authority only through versioned Semantic Capabilities declared in `cloudless.package.json` and granted by the host. Add a capability only when the product requires it. Define the behavior and failure cases before changing the manifest.
 
 Package source, trust, Workspace enablement, synchronization, sharing, networking, and collaboration are separate decisions. A local registration provides none of them automatically.
 
 ## Artifact rules
 
-`npm run build` creates `dist/dev.teamarness.external-gateway/`. That Package Directory is the unit Teamarness validates and runs. The assembler writes final sizes and lowercase SHA-256 digests after copying the final files.
+`npm run build` creates `dist/team.cloudless.external-gateway/`. That Package Directory is the unit Cloudless validates and runs. The assembler writes final sizes and lowercase SHA-256 digests after copying the final files.
 
 Do not edit `dist/` after assembly. Any byte change makes the manifest declaration stale.
 
@@ -155,23 +155,23 @@ The assembler copies one Backend executable, for the native target, `ui/dist/ind
 
 If you add UI assets, another Backend, or another target platform, update all of the following together:
 
-- `teamarness.package.json`;
+- `cloudless.package.json`;
 - `scripts/assemble-package.mjs`;
 - `scripts/targets.mjs` (`supportedTargets`), for another target platform;
 - build dependencies and commands; and
 - tests that verify final paths, permissions, sizes, and digests.
 
-Do not add this project to the Teamarness Cargo or npm workspaces. Do not edit Teamarness application Package metadata for an installation-local Package.
+Do not add this project to the Cloudless Cargo or npm workspaces. Do not edit Cloudless application Package metadata for an installation-local Package.
 
 ## Vendored SDK policy
 
-The source under `vendor/teamarness/` was copied from the Teamarness checkout that created this project. It makes the project independent of that checkout.
+The source under `vendor/cloudless/` was copied from the Cloudless checkout that created this project. It makes the project independent of that checkout.
 
 Treat vendored SDK files as external infrastructure. Do not modify them to implement Package behavior or to work around a contract mistake. Change Package code first. If an SDK defect blocks correct implementation, report the exact defect and the smallest upstream change needed.
 
-`teamarness-authoring.json` records which checkout the copy came from — `sdkRevision`, `sdkRevisionDirty` — and a digest of every vendored tree. `npm run check:vendor` recomputes those digests as part of `npm test`, so a failure there means a vendored file was edited: restore it rather than weakening the check. From a Teamarness checkout, `npm run create:package -- --vendor-report <project>` reports which trees differ from that checkout, and changes nothing.
+`cloudless-authoring.json` records which checkout the copy came from — `sdkRevision`, `sdkRevisionDirty` — and a digest of every vendored tree. `npm run check:vendor` recomputes those digests as part of `npm test`, so a failure there means a vendored file was edited: restore it rather than weakening the check. From a Cloudless checkout, `npm run create:package -- --vendor-report <project>` reports which trees differ from that checkout, and changes nothing.
 
-There is no supported in-place SDK upgrade yet. Teamarness SDK fixes do not arrive in this repository automatically. Preserve source notices, license metadata, relative dependency paths, and `teamarness-authoring.json` provenance.
+There is no supported in-place SDK upgrade yet. Cloudless SDK fixes do not arrive in this repository automatically. Preserve source notices, license metadata, relative dependency paths, and `cloudless-authoring.json` provenance.
 
 ## Security model
 
@@ -185,7 +185,7 @@ Review both Backend and UI dependencies before shipping or registering the Packa
 
 Before editing:
 
-1. Read `teamarness.package.json`, `ui-contract.json`, and `teamarness-authoring.json`.
+1. Read `cloudless.package.json`, `ui-contract.json`, and `cloudless-authoring.json`.
 2. Read the relevant Backend and UI tests.
 3. Read the local SDK README for any interface you will use.
 4. State the product behavior, ownership boundary, files to change, and tests to add.
@@ -212,7 +212,7 @@ npm run build
 
 `npm run lint` already runs `cargo fmt --all --check` and `cargo clippy`.
 
-Then inspect `dist/dev.teamarness.external-gateway/` and report:
+Then inspect `dist/team.cloudless.external-gateway/` and report:
 
 - which behavior changed;
 - which contract operations changed;
@@ -257,7 +257,7 @@ and transfer/same-version change/downgrade needs explicit preview. Unrecognized 
 modified outputs and future/invalid receipts never become repair authority.
 Private bounded old/new journals plus the shared nonwaiting OS installer lock
 reconcile partial receipts; never promote temporary bytes or claim rollback.
-`backend/resources/teamarness/SKILL.md` is embedded portable live guidance with one
+`backend/resources/cloudless/SKILL.md` is embedded portable live guidance with one
 literal absolute quoted command, no bearer/default/store path/Provider schema.
 Selected folder identities are revalidated; no registry or previous-folder scan.
 A pre-journal death can leave a private random staging orphan; retry never adopts
@@ -265,11 +265,11 @@ or reclaims it. `setup.rs` wires actual owning-Installation activation/reload re
 coordinator consent. All automated Backend constructors must inject private
 physical homes, including regression harnesses. No automated test may resolve,
 read or install into the ordinary home. The unassembled `backend-fixture` Backend
-entry requires canonical owned0700 `TEAMARNESS_FIXTURE_ROOT` before SDK stdio.
+entry requires canonical owned0700 `CLOUDLESS_FIXTURE_ROOT` before SDK stdio.
 At SDK activation its home is the safe owned0700 child named lowercase hex SHA-256
 of canonical lowercase Installation identity UTF-8 (not decoded key bytes); all
-Workspaces of that Installation share it. Copied basename-tmx fixture CLI requires
-`TEAMARNESS_FIXTURE_HOME` set to that exact existing child, never rederives it or
+Workspaces of that Installation share it. Copied basename-cdls fixture CLI requires
+`CLOUDLESS_FIXTURE_HOME` set to that exact existing child, never rederives it or
 falls back. Picker dispatch precedes fixture environment checks. Production accepts
 no override and never reads fixture environment. Both entries share fixed strict
 pre-runtime mode selection, including the actual ordered Host launch arguments.
@@ -310,8 +310,8 @@ AppKit or installed behavior. Package version 1.1.0 is manifest-owned; CLI/store
 major 1, process 1.1, capabilities and artifact shape remain independent.
 Native focus/installed M1–M5 remain Don-owned pending.
 `cli::THIRD_PARTY_NOTICES_JSON` embeds literal dependency notices and source provenance;
-`tmx --licenses` retrieves them offline before runtime/home/network/AppKit, as
-`tmx --skill` prints the portable skill for manual installation. Preserve
+`cdls --licenses` retrieves them offline before runtime/home/network/AppKit, as
+`cdls --skill` prints the portable skill for manual installation. Preserve
 upstream text/checksums when changing native dependencies; assembled checks compare
 the entire resource in both CLI entry modes, without adding an asset category.
 

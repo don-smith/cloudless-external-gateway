@@ -8,6 +8,7 @@ use crate::{
     error,
     tokens::{self, Entropy},
 };
+use cloudless_package_sdk::BackendError;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -18,7 +19,6 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
-use teamarness_package_sdk::BackendError;
 use tokio::sync::{Mutex, watch};
 
 #[derive(Deserialize)]
@@ -79,7 +79,7 @@ pub struct Policy {
     calls: crate::limits::Calls,
     streams: crate::streams::Streams,
     rate: std::sync::Mutex<crate::limits::Rate>,
-    pub(crate) retired: teamarness_package_sdk::CancellationToken,
+    pub(crate) retired: cloudless_package_sdk::CancellationToken,
 }
 impl Policy {
     pub async fn open(
@@ -915,7 +915,7 @@ impl Policy {
         let (stream_id, permit) = self.streams.reserve()?;
         let (tx, rx) = tokio::sync::oneshot::channel();
         let this = self.clone();
-        let cancel = teamarness_package_sdk::CancellationToken::default();
+        let cancel = cloudless_package_sdk::CancellationToken::default();
         let finished = Arc::new(AtomicBool::new(false));
         let signal = cancel.clone();
         let completion = finished.clone();

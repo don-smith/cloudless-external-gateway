@@ -20,7 +20,9 @@ const READ: OFlags = OFlags::RDONLY
     .union(OFlags::NONBLOCK);
 const MAX_BINARY: u64 = 512 * 1024 * 1024;
 pub(crate) const MAX_STATE: usize = 16384;
-pub(crate) const SKILL_RECEIPT: &str = ".teamarness-receipt.json";
+pub(crate) const SKILL_RECEIPT: &str = ".cloudless-receipt.json";
+/// The prefix of a skill staging directory; 32 lowercase hex digits and `.tmp` follow it.
+pub(crate) const SKILL_STAGE_PREFIX: &str = ".cloudless-";
 const COMMAND_RECEIPT: &str = "command.receipt";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InstallError {
@@ -79,8 +81,8 @@ impl Admitted {
     pub(crate) fn installation_identity(&self) -> &str {
         &self.owner
     }
-    pub fn from_initialization(init: &teamarness_package_sdk::Initialization) -> Result<Self> {
-        if init.package().identity != "dev.teamarness.external-gateway"
+    pub fn from_initialization(init: &cloudless_package_sdk::Initialization) -> Result<Self> {
+        if init.package().identity != "team.cloudless.external-gateway"
             || init.package().version != crate::PACKAGE_VERSION
         {
             return Err(InstallError::ReloadRequired);
@@ -178,7 +180,7 @@ impl Receipt {
     pub(crate) fn new(admission: Admitted, installed_digest: String, kind: Kind) -> Self {
         Self {
             format_version: 1,
-            package: "dev.teamarness.external-gateway".into(),
+            package: "team.cloudless.external-gateway".into(),
             admission,
             installed_digest,
             cli_major: 1,
@@ -189,7 +191,7 @@ impl Receipt {
     pub(crate) fn validate(&self, kind: Kind) -> Result<()> {
         self.admission.validate()?;
         if self.format_version != 1
-            || self.package != "dev.teamarness.external-gateway"
+            || self.package != "team.cloudless.external-gateway"
             || !valid_digest(&self.installed_digest)
             || self.cli_major != 1
             || self.store_major != 1
@@ -356,7 +358,7 @@ pub(crate) fn parse<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
     if bytes.len() > MAX_STATE {
         return Err(InstallError::InvalidState);
     }
-    let v = teamarness_package_contract::json::strict_json(bytes)
+    let v = cloudless_package_contract::json::strict_json(bytes)
         .map_err(|_| InstallError::InvalidState)?;
     serde_json::from_value(v).map_err(|_| InstallError::InvalidState)
 }
@@ -580,11 +582,11 @@ impl ManagedInstaller {
         self
     }
     pub fn command_path(&self) -> PathBuf {
-        self.home.join(".local/bin/tmx")
+        self.home.join(".local/bin/cdls")
     }
     pub(crate) fn state_path(&self) -> PathBuf {
         self.home
-            .join(".local/share/teamarness/external-gateway/managed")
+            .join(".local/share/cloudless/external-gateway/managed")
     }
     pub(crate) fn boundary(&self, b: Boundary) -> Result<()> {
         if let Some(f) = &self.fault {
@@ -595,8 +597,8 @@ impl ManagedInstaller {
     pub(crate) fn lock(&self) -> Result<(File, File)> {
         self.home_pin.check()?;
         // Same traversal/private-parent rules as ClientStore, without publishing credentials.
-        let team = self.home.join(".local/share/teamarness");
-        let state = self.home.join(".local/share/teamarness/external-gateway");
+        let team = self.home.join(".local/share/cloudless");
+        let state = self.home.join(".local/share/cloudless/external-gateway");
         open_dir(&team, true, true)?;
         open_dir(&state, true, true)?;
         let dir = open_dir(&self.state_path(), true, true)?;
@@ -762,7 +764,7 @@ impl ManagedInstaller {
             plan.old.clone(),
             next,
         );
-        let temp = ".tmx.tmp";
+        let temp = ".cdls.tmp";
         // Abandoned temps are discarded, never promoted; executable-mode leftovers need recorded bytes.
         discard_command_temp(&out_dir, plan.pending.as_deref())?;
         self.write_journal(&state, "command.journal", &journal)?;
@@ -787,11 +789,11 @@ impl ManagedInstaller {
                 &out_dir,
                 temp,
                 &out_dir,
-                "tmx",
+                "cdls",
                 sys::RenameFlags::NOREPLACE,
             ))?;
         } else {
-            io(sys::renameat(&out_dir, temp, &out_dir, "tmx"))?;
+            io(sys::renameat(&out_dir, temp, &out_dir, "cdls"))?;
         }
         self.boundary(Boundary::OutputDirectorySync)?;
         io(out_dir.sync_all())?;
@@ -1022,10 +1024,11 @@ impl Journal {
                 .stage_name
                 .as_deref()
                 .ok_or(InstallError::InvalidState)?;
-            if !name.starts_with(".teamarness-")
+            let hex_end = SKILL_STAGE_PREFIX.len() + 32;
+            if !name.starts_with(SKILL_STAGE_PREFIX)
                 || !name.ends_with(".tmp")
-                || name.len() != 48
-                || !name.as_bytes()[12..44]
+                || name.len() != hex_end + ".tmp".len()
+                || !name.as_bytes()[SKILL_STAGE_PREFIX.len()..hex_end]
                     .iter()
                     .copied()
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -1064,7 +1067,7 @@ impl Journal {
                     .parent()
                     .and_then(|p| p.file_name())
                     .and_then(|s| s.to_str())
-                    != Some("teamarness")
+                    != Some("cloudless")
                 || self.receipt != self.output.parent().unwrap().join(SKILL_RECEIPT))
         {
             return Err(InstallError::InvalidState);
@@ -1099,22 +1102,22 @@ pub(crate) fn pending_journal(pin: &Pin, name: &str) -> Result<Option<Vec<u8>>> 
     Ok(bytes)
 }
 fn discard_command_temp(dir: &File, pending: Option<&[u8]>) -> Result<()> {
-    match read_at(dir, ".tmx.tmp", 0o600, MAX_BINARY) {
+    match read_at(dir, ".cdls.tmp", 0o600, MAX_BINARY) {
         Ok(Some(_)) => {
             if pending.is_none() {
                 return Err(InstallError::Collision);
             }
-            io(sys::unlinkat(dir, ".tmx.tmp", sys::AtFlags::empty()))
+            io(sys::unlinkat(dir, ".cdls.tmp", sys::AtFlags::empty()))
         }
         Ok(None) => Ok(()),
         Err(InstallError::Unsafe) => {
             let j: Journal = parse(pending.ok_or(InstallError::Collision)?)?;
             let bytes =
-                read_at(dir, ".tmx.tmp", 0o755, MAX_BINARY)?.ok_or(InstallError::Collision)?;
+                read_at(dir, ".cdls.tmp", 0o755, MAX_BINARY)?.ok_or(InstallError::Collision)?;
             if digest(&bytes) != j.new_digest()? {
                 return Err(InstallError::Collision);
             }
-            io(sys::unlinkat(dir, ".tmx.tmp", sys::AtFlags::empty()))
+            io(sys::unlinkat(dir, ".cdls.tmp", sys::AtFlags::empty()))
         }
         Err(e) => Err(e),
     }

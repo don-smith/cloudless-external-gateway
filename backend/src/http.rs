@@ -2,13 +2,13 @@
 use crate::{error, limits::*, policy::Policy};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use bytes::Bytes;
+use cloudless_package_sdk::BackendError;
 use http_body_util::{BodyExt, Full, combinators::UnsyncBoxBody};
 use hyper::{Request, Response, body::Incoming, server::conn::http1, service::service_fn};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{convert::Infallible, sync::Arc, time::Duration};
-use teamarness_package_sdk::BackendError;
 use tokio::net::TcpStream;
 
 type Reply = Response<UnsyncBoxBody<Bytes, Infallible>>;
@@ -224,7 +224,7 @@ async fn handle(
         .await
         .map_err(|_| error("timeout"))??;
         let call: Call = serde_json::from_slice(&bytes).map_err(|_| error("bad_request"))?;
-        if !teamarness_package_contract::identity::is_valid_package_identity(&call.contract)
+        if !cloudless_package_contract::identity::is_valid_package_identity(&call.contract)
             || call.major == 0
             || call.port.is_empty()
             || call.port.len() > 128
@@ -312,7 +312,7 @@ async fn handle(
                 .ok()
                 .filter(|m| *m > 0)
                 .ok_or_else(|| error("bad_request"))?;
-            if !teamarness_package_contract::identity::is_valid_package_identity(contract) {
+            if !cloudless_package_contract::identity::is_valid_package_identity(contract) {
                 return Err(error("bad_request"));
             }
             if parts.len() == 6 {

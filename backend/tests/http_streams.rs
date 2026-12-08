@@ -1,13 +1,13 @@
 //! Verifies: TEAM.SYS.PKG-R03, R13, R14. Real sockets and Policy; only SDK capability scripted.
 use http_support::backend_environment;
 mod http_support;
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 use http_support::*;
 use serde_json::{Value, json};
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::TcpStream,
@@ -21,8 +21,8 @@ async fn setup() -> (tempfile::TempDir, Harness, ScriptedCapability, u16, String
         .process_minor(1)
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script.clone(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script.clone(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -80,7 +80,7 @@ async fn frame(s: &mut BufReader<TcpStream>) -> Value {
  }
  let schema:Value=serde_json::from_str(include_str!("../../contracts/http-v1.schema.json")).unwrap();
  let contract=json!({"schemaVersion":1,"$defs":schema["$defs"],"requests":{"test.frame":{"request":{"type":"object","additionalProperties":false},"response":{"$ref":"#/$defs/streamFrame"}}},"subscriptions":{}});
- teamarness_package_contract::ui_contract::compile_ui_contract(&serde_json::to_vec(&contract).unwrap()).unwrap().validate_response("test.frame",&schema_frame).unwrap();value}).await.unwrap()
+ cloudless_package_contract::ui_contract::compile_ui_contract(&serde_json::to_vec(&contract).unwrap()).unwrap().validate_response("test.frame",&schema_frame).unwrap();value}).await.unwrap()
 }
 #[tokio::test]
 async fn confirmed_ndjson_preserves_arbitrary_values_and_normal_terminal() {
@@ -101,12 +101,12 @@ async fn confirmed_ndjson_preserves_arbitrary_values_and_normal_terminal() {
         json!("text"),
         json!([1, null]),
         json!({"type":"end","reason":"completed"}),
-        json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":null}),
+        json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":null}),
     ] {
         assert!(
             script
                 .stream()
-                .send(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":value}))
+                .send(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":value}))
                 .await
         );
         assert_eq!(frame(&mut s).await, json!({"type":"value","value":value}));
@@ -204,7 +204,7 @@ async fn sparse_stream_survives_whole_response_timeout_and_heartbeats_after_fift
     assert!(
         script
             .stream()
-            .send(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":{}}))
+            .send(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":{}}))
             .await
     );
     assert_eq!(frame(&mut s).await, json!({"type":"value","value":{}}));
@@ -597,7 +597,7 @@ async fn stopped_reader_times_out_bounded_credit_without_blocking_another_stream
 
 #[tokio::test]
 async fn failed_durable_write_closes_all_idle_streams_at_each_real_file_boundary() {
-    use teamarness_generated_package_backend::config::{StorageFault, WriteStage};
+    use cloudless_generated_package_backend::config::{StorageFault, WriteStage};
     struct Fault(Mutex<Option<WriteStage>>);
     impl StorageFault for Fault {
         fn before(&self, s: WriteStage) -> std::io::Result<()> {
@@ -791,14 +791,14 @@ async fn stream_values_keep_exact_original_budget_and_oversized_values_end_witho
     assert!(
         script
             .stream()
-            .send(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":value}))
+            .send(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":value}))
             .await
     );
     assert_eq!(frame(&mut s).await, json!({"type":"value","value":value}));
     assert!(
         script
             .stream()
-            .send(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":"x".repeat(262143)}))
+            .send(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":"x".repeat(262143)}))
             .await
     );
     let end = frame(&mut s).await;
@@ -889,7 +889,7 @@ async fn stream_terminals_attribute_provider_host_sdk_and_gateway_without_invent
             .await;
             assert!(headers(&mut s).await.starts_with("HTTP/1.1 200"));
             assert_eq!(frame(&mut s).await["type"], "ready");
-            assert!(script.stream().send(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":{"source":"host","code":"provider_exited"}})).await);
+            assert!(script.stream().send(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":{"source":"host","code":"provider_exited"}})).await);
             assert_eq!(
                 frame(&mut s).await,
                 json!({"type":"value","value":{"source":"host","code":"provider_exited"}})
@@ -912,7 +912,7 @@ async fn stream_terminals_attribute_provider_host_sdk_and_gateway_without_invent
 
 #[tokio::test]
 async fn managed_generation_replacement_and_revoke_close_idle_streams_without_overlap() {
-    use teamarness_generated_package_backend::{
+    use cloudless_generated_package_backend::{
         config::{ManagedAssociation, ManagedDisposition},
         tokens,
     };
@@ -980,7 +980,9 @@ async fn managed_generation_replacement_and_revoke_close_idle_streams_without_ov
     assert!(headers(&mut stream).await.starts_with("HTTP/1.1 200"));
     assert_eq!(frame(&mut stream).await["type"], "ready");
     f.policy
-        .change(teamarness_generated_package_backend::policy::Change::Revoke(first.id.clone()))
+        .change(cloudless_generated_package_backend::policy::Change::Revoke(
+            first.id.clone(),
+        ))
         .await
         .unwrap();
     f.peer.closed(&nid).await;
@@ -1027,7 +1029,7 @@ async fn catalog_refresh_does_not_restart_listener_or_interrupt_a_live_stream() 
     assert!(
         script
             .stream()
-            .send(json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":{"afterRefresh":true}}))
+            .send(json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":{"afterRefresh":true}}))
             .await
     );
     assert_eq!(

@@ -180,7 +180,7 @@ pub fn run(arguments: Vec<String>, injected_home: Option<PathBuf>) -> u8 {
         }
         Command::Version => {
             return emit(success(
-                format!("tmx {} (CLI {CLI_MAJOR})", crate::PACKAGE_VERSION).into_bytes(),
+                format!("cdls {} (CLI {CLI_MAJOR})", crate::PACKAGE_VERSION).into_bytes(),
             ));
         }
         _ => {}
@@ -316,14 +316,14 @@ pub enum EntryMode {
 /// Admit only the fixed ordered Host launch form, never an arbitrary-argument fallback.
 /// The SDK still owns initialization and protocol validation.
 pub fn select_entry(arguments: Vec<std::ffi::OsString>) -> EntryMode {
-    let is_tmx = arguments
+    let is_cdls = arguments
         .first()
         .and_then(|p| Path::new(p).file_name())
-        .is_some_and(|p| p == "tmx");
+        .is_some_and(|p| p == "cdls");
     let mut args = arguments.into_iter().skip(1).collect::<Vec<_>>();
-    let cli = is_tmx || args.first().is_some_and(|a| a == "--tmx-cli");
+    let cli = is_cdls || args.first().is_some_and(|a| a == "--cdls-cli");
     if cli {
-        if args.first().is_some_and(|a| a == "--tmx-cli") {
+        if args.first().is_some_and(|a| a == "--cdls-cli") {
             args.remove(0);
         }
         let args = match args
@@ -336,7 +336,7 @@ pub fn select_entry(arguments: Vec<std::ffi::OsString>) -> EntryMode {
         };
         return EntryMode::Cli(args);
     }
-    if args.len() == 1 && args[0] == "--tmx-picker" {
+    if args.len() == 1 && args[0] == "--cdls-picker" {
         return EntryMode::Picker;
     }
     if args.is_empty() || valid_host_arguments(&args) {
@@ -348,10 +348,10 @@ pub fn select_entry(arguments: Vec<std::ffi::OsString>) -> EntryMode {
 fn valid_host_arguments(args: &[std::ffi::OsString]) -> bool {
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
     args.len() == 2
-        && args[1] == "--teamarness-protocol=1"
+        && args[1] == "--cloudless-protocol=1"
         && args[0]
             .to_str()
-            .and_then(|a| a.strip_prefix("--teamarness-launch-token="))
+            .and_then(|a| a.strip_prefix("--cloudless-launch-token="))
             .filter(|token| token.len() == 43)
             .and_then(|token| URL_SAFE_NO_PAD.decode(token).ok())
             .is_some_and(|token| token.len() == 32)

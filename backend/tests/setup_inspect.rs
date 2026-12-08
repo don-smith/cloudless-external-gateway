@@ -2,6 +2,8 @@
 mod membership_support;
 #[path = "support/setup.rs"]
 mod support;
+use cloudless_generated_package_backend::client_store::ClientStore;
+use cloudless_package_sdk::testing::Harness;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -10,8 +12,6 @@ use std::{
     path::{Path, PathBuf},
 };
 use support::*;
-use teamarness_generated_package_backend::client_store::ClientStore;
-use teamarness_package_sdk::testing::Harness;
 
 fn files(root: &Path) -> BTreeMap<PathBuf, (u32, Vec<u8>)> {
     fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<PathBuf, (u32, Vec<u8>)>) {
@@ -43,7 +43,7 @@ async fn inspect(h: &mut Harness) -> Value {
         .request("external-gateway.setup.inspect", json!({}))
         .await
         .unwrap();
-    let c = teamarness_package_contract::ui_contract::compile_ui_contract(include_bytes!(
+    let c = cloudless_package_contract::ui_contract::compile_ui_contract(include_bytes!(
         "../../ui-contract.json"
     ))
     .unwrap();
@@ -54,7 +54,7 @@ async fn inspect(h: &mut Harness) -> Value {
 fn record_path(f: &Fixture, workspace: &str) -> PathBuf {
     f.home
         .path()
-        .join(".local/share/teamarness/external-gateway")
+        .join(".local/share/cloudless/external-gateway")
         .join(ClientStore::filename(workspace))
 }
 #[tokio::test]
@@ -106,7 +106,7 @@ async fn cli_only_install_is_read_only_until_apply_and_has_no_credential_effects
     assert!(
         !f.home
             .path()
-            .join(".local/share/teamarness/external-gateway/setup")
+            .join(".local/share/cloudless/external-gateway/setup")
             .exists()
     );
     let before = files(f.home.path());
@@ -218,7 +218,9 @@ async fn connection_truth_survives_listener_stop_skill_and_cli_history_but_detec
     assert_eq!(v["connection"]["authority"], "current");
     assert_eq!(v["connection"]["repair"], "replace-credentials");
     s.policy
-        .change(teamarness_generated_package_backend::policy::Change::Revoke(c.token_id))
+        .change(cloudless_generated_package_backend::policy::Change::Revoke(
+            c.token_id,
+        ))
         .await
         .unwrap();
     let v = inspect(&mut h).await;
@@ -311,26 +313,26 @@ async fn cli_inspection_keeps_recognition_when_candidate_differs_or_is_invalid()
         assert_eq!(apply(&mut h, "install-cli").await["phase"], "complete");
         h.shutdown().await.unwrap();
         let mut e = f.environment();
-        let command = f.home.path().join(".local/bin/tmx");
+        let command = f.home.path().join(".local/bin/cdls");
         let receipt = f
             .home
             .path()
-            .join(".local/share/teamarness/external-gateway/managed/command.receipt");
+            .join(".local/share/cloudless/external-gateway/managed/command.receipt");
         match kind {
             "older" => {
                 fs::write(&f.source, b"new candidate").unwrap();
                 e = f.environment_version("0.9.0");
             }
             "other-owner" => {
-                e = teamarness_generated_package_backend::setup::BackendEnvironment::injected(
+                e = cloudless_generated_package_backend::setup::BackendEnvironment::injected(
                     f.home.path().canonicalize().unwrap(),
                 )
                 .with_admitted_source(
                     f.source.clone(),
-                    teamarness_generated_package_backend::managed_install::Admitted::new(
+                    cloudless_generated_package_backend::managed_install::Admitted::new(
                         "other",
                         "1.0.0",
-                        &teamarness_generated_package_backend::catalog::digest(
+                        &cloudless_generated_package_backend::catalog::digest(
                             &fs::read(&f.source).unwrap(),
                         ),
                     )
@@ -394,9 +396,9 @@ async fn setup_collision_errors_identify_command_or_skill_without_private_metada
     let (mut h, s) = f.start().await;
     assert_eq!(apply(&mut h, "install-cli").await["phase"], "complete");
     let folder = support::private_dir();
-    support::create_private_dir(folder.path().join("teamarness")).unwrap();
+    support::create_private_dir(folder.path().join("cloudless")).unwrap();
     fs::write(
-        folder.path().join("teamarness/SKILL.md"),
+        folder.path().join("cloudless/SKILL.md"),
         b"unrecognized skill",
     )
     .unwrap();
@@ -414,7 +416,7 @@ async fn setup_collision_errors_identify_command_or_skill_without_private_metada
         .unwrap_err();
     assert_eq!(e.details(), &json!({"output":"skill"}));
     fs::write(
-        f.home.path().join(".local/bin/tmx"),
+        f.home.path().join(".local/bin/cdls"),
         b"unrecognized command",
     )
     .unwrap();
@@ -436,10 +438,10 @@ async fn inspection_never_creates_or_reclaims_private_temporary_files() {
     connect(&mut h).await;
     use std::os::unix::fs::PermissionsExt;
     for path in [
-        f.home.path().join(".local/bin/.tmx.tmp"),
+        f.home.path().join(".local/bin/.cdls.tmp"),
         f.home
             .path()
-            .join(".local/share/teamarness/external-gateway/record.tmp"),
+            .join(".local/share/cloudless/external-gateway/record.tmp"),
         f.data.path().join("config/state.tmp"),
     ] {
         fs::write(&path, b"abandoned but never promoted").unwrap();
@@ -455,15 +457,15 @@ async fn inspection_never_creates_or_reclaims_private_temporary_files() {
 
 #[tokio::test]
 async fn cli_only_preserves_v1_saved_endpoint_desired_grants_and_manual_generation() {
-    use teamarness_generated_package_backend::config::{
+    use cloudless_generated_package_backend::config::{
         Config, ContractSelection, FileStore, ToolSelection,
     };
     let f = Fixture::new();
-    let (manual, _) = teamarness_generated_package_backend::tokens::issue(
+    let (manual, _) = cloudless_generated_package_backend::tokens::issue(
         "manual",
         7,
         None,
-        &teamarness_generated_package_backend::tokens::OsEntropy,
+        &cloudless_generated_package_backend::tokens::OsEntropy,
     )
     .unwrap();
     let mut golden = Config {
@@ -501,11 +503,11 @@ async fn cli_only_preserves_v1_saved_endpoint_desired_grants_and_manual_generati
 
 #[tokio::test]
 async fn cli_only_admission_ignores_failed_policy_snapshot_and_inspect_closes_connection_fact() {
+    use cloudless_generated_package_backend::config::{StorageFault, WriteStage};
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     };
-    use teamarness_generated_package_backend::config::{StorageFault, WriteStage};
     struct Fail(AtomicBool);
     impl StorageFault for Fail {
         fn before(&self, _: WriteStage) -> std::io::Result<()> {
@@ -543,23 +545,23 @@ async fn cli_only_admission_ignores_failed_policy_snapshot_and_inspect_closes_co
 }
 #[tokio::test]
 async fn unavailable_membership_does_not_erase_durable_connection() {
-    use teamarness_package_sdk::testing::HarnessBuilder;
+    use cloudless_package_sdk::testing::HarnessBuilder;
     let f = Fixture::new();
     let (mut h, _) = f.start().await;
     connect(&mut h).await;
     h.shutdown().await.unwrap();
     let mut h = HarnessBuilder::new(
-        teamarness_generated_package_backend::router_with_environment(f.environment())
+        cloudless_generated_package_backend::router_with_environment(f.environment())
             .into_backend(),
     )
     .process_minor(1)
-    .package_identity("dev.teamarness.external-gateway")
+    .package_identity("team.cloudless.external-gateway")
     .data_directory(f.data.path().canonicalize().unwrap())
     .installation(&"b".repeat(64), "Local")
     .capability(
-        "teamarness.membership",
-        teamarness_package_sdk::testing::ScriptedCapability::new().calls(|_, _| {
-            Err(teamarness_package_sdk::BackendError::new(
+        "cloudless.membership",
+        cloudless_package_sdk::testing::ScriptedCapability::new().calls(|_, _| {
+            Err(cloudless_package_sdk::BackendError::new(
                 "membership.unavailable",
                 false,
                 json!({}),
@@ -567,8 +569,8 @@ async fn unavailable_membership_does_not_erase_durable_connection() {
         }),
     )
     .capability_version(
-        "teamarness.package-ports",
-        teamarness_package_sdk::testing::ScriptedCapability::new(),
+        "cloudless.package-ports",
+        cloudless_package_sdk::testing::ScriptedCapability::new(),
         3,
         0,
     )
@@ -591,7 +593,7 @@ async fn cli_only_plans_keep_capacity_expiry_and_exact_source_rechecks() {
         atomic::{AtomicU64, Ordering},
     };
     struct Clock(AtomicU64);
-    impl teamarness_generated_package_backend::setup::Clock for Clock {
+    impl cloudless_generated_package_backend::setup::Clock for Clock {
         fn seconds(&self) -> u64 {
             self.0.load(Ordering::SeqCst)
         }

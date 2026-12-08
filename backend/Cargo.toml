@@ -1,5 +1,5 @@
 [package]
-name = "teamarness-generated-package-backend"
+name = "cloudless-generated-package-backend"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 jsonschema.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-teamarness-package-sdk = { path = "../vendor/teamarness/package-sdk" }
+cloudless-package-sdk = { path = "../vendor/cloudless/package-sdk" }
 tokio.workspace = true
 
 base64.workspace = true
@@ -23,7 +23,7 @@ hyper-util.workspace = true
 http-body-util.workspace = true
 http.workspace = true
 bytes.workspace = true
-teamarness-package-contract = { path = "../vendor/teamarness/package-contract" }
+cloudless-package-contract = { path = "../vendor/cloudless/package-contract" }
 
 # The native folder chooser is macOS-only; other targets refuse before any helper work.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -32,7 +32,7 @@ objc2.workspace = true
 objc2-app-kit.workspace = true
 
 [dev-dependencies]
-teamarness-package-sdk = { path = "../vendor/teamarness/package-sdk", features = ["testing"] }
+cloudless-package-sdk = { path = "../vendor/cloudless/package-sdk", features = ["testing"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 

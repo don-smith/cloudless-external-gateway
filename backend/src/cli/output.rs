@@ -34,7 +34,7 @@ impl Failure {
     pub fn hint(&self) -> &'static str {
         match self.code {
             "cli.workspace_required" => {
-                "Specify --workspace <id-or-exact-name>. Run tmx workspaces to list configured gateways."
+                "Specify --workspace <id-or-exact-name>. Run cdls workspaces to list configured gateways."
             }
             "cli.command_outcome_unknown" => {
                 "The command may have completed. Reconcile using the Provider guide before trying again."
@@ -43,9 +43,9 @@ impl Failure {
                 "This executable's path cannot be named safely. Run --skill from an absolute path without control characters."
             }
             "cli.transport_failed" => {
-                "Check the gateway in the Teamarness app. No request was replayed."
+                "Check the gateway in the Cloudless app. No request was replayed."
             }
-            _ => "Check tmx --help and the Workspace's app-led connection setup.",
+            _ => "Check cdls --help and the Workspace's app-led connection setup.",
         }
     }
 }

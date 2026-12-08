@@ -1,5 +1,5 @@
 //! Verifies: TEAM.SYS.PKG-R05. Verifiers never contain reusable bearer credentials.
-use teamarness_generated_package_backend::tokens::{
+use cloudless_generated_package_backend::tokens::{
     Entropy, EntropyError, TokenRecord, issue, verifier, verify,
 };
 struct Fixed;

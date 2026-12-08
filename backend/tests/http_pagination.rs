@@ -2,12 +2,12 @@
 use http_support::backend_environment;
 mod http_support;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use http_support::*;
-use serde_json::{Value, json};
-use teamarness_package_sdk::{
+use cloudless_package_sdk::{
     BackendError,
     testing::{Harness, HarnessBuilder, ScriptedCapability},
 };
+use http_support::*;
+use serde_json::{Value, json};
 
 async fn paged(directory: &std::path::Path, cursor: String) -> (Harness, ScriptedCapability) {
     let provider = std::sync::Mutex::new(Provider::new());
@@ -44,8 +44,8 @@ async fn paged(directory: &std::path::Path, cursor: String) -> (Harness, Scripte
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(directory.canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", script.clone(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", script.clone(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();

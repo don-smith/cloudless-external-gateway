@@ -1,11 +1,11 @@
 //! Private physical fixture homes only. Never linked into the production entry.
+use cloudless_generated_package_backend::client_store::ClientStore;
 use rustix::fs::{self as sys, FileType, Mode, OFlags};
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
     path::{Path, PathBuf},
 };
-use teamarness_generated_package_backend::client_store::ClientStore;
 
 const DIR: OFlags = OFlags::RDONLY
     .union(OFlags::DIRECTORY)
@@ -35,7 +35,7 @@ fn validate(directory: &File) -> Result<()> {
 }
 /// CLI takes the exact already-derived child; no Installation guessing or home fallback.
 pub fn cli_home() -> Result<PathBuf> {
-    let path = std::env::var_os("TEAMARNESS_FIXTURE_HOME")
+    let path = std::env::var_os("CLOUDLESS_FIXTURE_HOME")
         .map(PathBuf::from)
         .ok_or(())?;
     private_directory(&path)?;
@@ -48,7 +48,7 @@ pub struct Root {
 impl Root {
     /// Required before starting SDK stdio. Opening/reading a root never creates outputs.
     pub fn from_environment() -> Result<Self> {
-        let path = std::env::var_os("TEAMARNESS_FIXTURE_ROOT")
+        let path = std::env::var_os("CLOUDLESS_FIXTURE_ROOT")
             .map(PathBuf::from)
             .ok_or(())?;
         let directory = private_directory(&path)?;

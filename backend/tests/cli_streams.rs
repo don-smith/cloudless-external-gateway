@@ -1,6 +1,6 @@
 #[path = "support/cli_support.rs"]
 mod support;
-use teamarness_generated_package_backend::cli::args::parse;
+use cloudless_generated_package_backend::cli::args::parse;
 
 fn words(extra: &[&str]) -> Vec<String> {
     [
@@ -63,7 +63,7 @@ async fn subscribe_child_preserves_raw_values_and_drains_count_reaching_value() 
         tokio::process::Command::new(fixture_executable())
             .args(words(&["--until-cancelled", "--max-events", "2"]))
             .env(
-                "TEAMARNESS_FIXTURE_HOME",
+                "CLOUDLESS_FIXTURE_HOME",
                 f.home.path().canonicalize().unwrap(),
             ),
     )
@@ -93,7 +93,7 @@ fn fixture_executable() -> std::path::PathBuf {
                     "build",
                     "--locked",
                     "-p",
-                    "teamarness-generated-package-backend",
+                    "cloudless-generated-package-backend",
                     "--example",
                     "cli-fixture"
                 ])
@@ -176,7 +176,7 @@ async fn fixture_output(f: &support::Fixture, flags: &[&str]) -> std::process::O
         tokio::process::Command::new(fixture_executable())
             .args(words(flags))
             .env(
-                "TEAMARNESS_FIXTURE_HOME",
+                "CLOUDLESS_FIXTURE_HOME",
                 f.home.path().canonicalize().unwrap(),
             )
             .stdout(std::process::Stdio::piped())
@@ -296,7 +296,7 @@ impl LiveFixture {
         let home = private_home();
         let mut c = connection("workspace-a", "Acme");
         c.port = listener.local_addr().unwrap().port();
-        teamarness_generated_package_backend::client_store::ClientStore::for_home(
+        cloudless_generated_package_backend::client_store::ClientStore::for_home(
             &home.path().canonicalize().unwrap(),
         )
         .unwrap()
@@ -395,7 +395,7 @@ impl LiveFixture {
             tokio::process::Command::new(fixture_executable())
                 .args(words(flags))
                 .env(
-                    "TEAMARNESS_FIXTURE_HOME",
+                    "CLOUDLESS_FIXTURE_HOME",
                     self.home.path().canonicalize().unwrap(),
                 )
                 .stdout(std::process::Stdio::piped())
@@ -483,7 +483,7 @@ async fn actual_unread_pipe_times_out_and_closes_network_without_terminal_write(
                     "{}",
                 ])
                 .env(
-                    "TEAMARNESS_FIXTURE_HOME",
+                    "CLOUDLESS_FIXTURE_HOME",
                     ordinary.home.path().canonicalize().unwrap(),
                 ),
         )
@@ -634,7 +634,7 @@ async fn regular_stdout_refuses_before_network_and_preserves_existing_file_bytes
         tokio::process::Command::new(fixture_executable())
             .args(words(&["--until-cancelled"]))
             .env(
-                "TEAMARNESS_FIXTURE_HOME",
+                "CLOUDLESS_FIXTURE_HOME",
                 f.home.path().canonicalize().unwrap(),
             )
             .stdout(file)
@@ -686,7 +686,7 @@ async fn real_terminal_stdout_supports_readiness_registered_streaming() {
         spawn_captured(
             pty_command(&fixture_executable(), &words(&["--until-cancelled"]))
                 .env(
-                    "TEAMARNESS_FIXTURE_HOME",
+                    "CLOUDLESS_FIXTURE_HOME",
                     f.home.path().canonicalize().unwrap(),
                 )
                 .stdin(std::process::Stdio::null())

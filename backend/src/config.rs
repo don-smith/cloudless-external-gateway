@@ -98,7 +98,7 @@ pub enum StorageError {
 }
 impl Config {
     pub fn validate(&self) -> Result<(), StorageError> {
-        use teamarness_package_contract::identity::is_valid_package_identity as identity;
+        use cloudless_package_contract::identity::is_valid_package_identity as identity;
         if !matches!(self.config_version, 1 | 2)
             || (self.config_version == 1 && self.managed.is_some())
             || (self.config_version == 2 && self.managed.is_none())
@@ -347,7 +347,7 @@ impl FileStore {
         if bytes.len() > MAX_CONFIG_BYTES {
             return Err(StorageError::Capacity);
         }
-        let value = teamarness_package_contract::json::strict_json(&bytes)
+        let value = cloudless_package_contract::json::strict_json(&bytes)
             .map_err(|_| StorageError::Invalid)?;
         if value
             .get("configVersion")

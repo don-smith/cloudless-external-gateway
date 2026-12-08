@@ -1,13 +1,14 @@
 // Verifies: TEAM.SYS.PKG-R19. Visible UI behavior through the mount-scoped SDK client.
-import { createFakePackageClient, createPackageRequestError, createTestMountContext } from "@teamarness/package-ui-sdk/testing";
+import { createFakePackageClient, createPackageRequestError, createTestMountContext } from "@cloudless/package-ui-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PackageUnmount } from "@teamarness/package-ui-sdk";
+import type { PackageUnmount } from "@cloudless/package-ui-sdk";
 import type { Status, Contract, Tool, SetupInspection } from "./contract.generated";
 import { mount } from "./index";
 import { Element, installDom, button, field, flush, deferred } from "./test-dom";
+import uiContract from "../../ui-contract.json";
 installDom();
 const status: Status = { desiredEnabled: false, tokens: [], running: false, port: null, storageFailed: false, warning: null, selectedContracts: 0, selectedTools: 0 };
-const inspection: SetupInspection = { cli: { state: "installed", path: "/private/fixture/.local/bin/tmx", version: "1.1.0", change: "none", issue: null }, connection: { state: "not-connected", authority: "none", repair: "none", issue: null }, recovery: { state: "none", intent: null } };
+const inspection: SetupInspection = { cli: { state: "installed", path: "/private/fixture/.local/bin/cdls", version: "1.1.0", change: "none", issue: null }, connection: { state: "not-connected", authority: "none", repair: "none", issue: null }, recovery: { state: "none", intent: null } };
 const connectedInspection: SetupInspection = { ...inspection, connection: { state: "connected", authority: "current", repair: "none", issue: null } };
 const idleSetup = { operationId: null, intent: null, phase: "idle", command: "unchanged", skill: "not-requested", access: "unchanged", error: null, commandPath: null, skillPath: null };
 const emptyPage = { contracts: [], tools: [], nextCursor: null, nextOffset: null };
@@ -19,7 +20,7 @@ function setup(client: ReturnType<typeof createFakePackageClient>, view: "main" 
   return root;
 }
 function fake(requests = {}) {
-  return createFakePackageClient({ requests: { "external-gateway.status.get": () => status, "external-gateway.catalog.page": () => emptyPage, "external-gateway.setup.inspect": () => inspection, "external-gateway.setup.status": () => idleSetup, ...requests }, subscriptions: { "external-gateway.status.watch": () => undefined, "external-gateway.setup.watch": () => undefined } });
+  return createFakePackageClient({ contract: uiContract, requests: { "external-gateway.status.get": () => status, "external-gateway.catalog.page": () => emptyPage, "external-gateway.setup.inspect": () => inspection, "external-gateway.setup.status": () => idleSetup, ...requests }, subscriptions: { "external-gateway.status.watch": () => undefined, "external-gateway.setup.watch": () => undefined } });
 }
 describe("External Gateway main/settings mount", () => {
   it("shows Workspace, shared status and secret-free onboarding with real settings mounted separately", async () => {
@@ -119,7 +120,7 @@ const tool: Tool = { port: "read.one", fingerprint: "a".repeat(64), eligible: tr
 describe("Bounded catalog settings", () => {
   it("groups contracts, selects exact tools, keeps new tools off and explains missing/unavailable choices", async () => {
     let enabled = false;
-    const rows = [contract, { ...contract, contract: "dev.example.beta" }, { ...contract, contract: "dev.example.missing", provider: "dev.example.guide-less", guideEligibility: "missing" }, { ...contract, contract: "dev.teamarness.conversations", provider: "dev.teamarness.conversations", displayName: "Conversations" }, { ...contract, contract: "dev.example.gone", provider: null, displayName: null, available: false, hostEnabled: true, guideEligibility: "unavailable" }];
+    const rows = [contract, { ...contract, contract: "dev.example.beta" }, { ...contract, contract: "dev.example.missing", provider: "dev.example.guide-less", guideEligibility: "missing" }, { ...contract, contract: "team.cloudless.conversations", provider: "team.cloudless.conversations", displayName: "Conversations" }, { ...contract, contract: "dev.example.gone", provider: null, displayName: null, available: false, hostEnabled: true, guideEligibility: "unavailable" }];
     const client = fake({
       "external-gateway.catalog.page": (p: { contract?: string }) => p.contract ? { ...emptyPage, tools: [tool, { ...tool, port: "read.new" }, { ...tool, port: "read.changed", selected: true, reviewRequired: true }, { ...tool, port: "runtime.guide", eligible: false }, { ...tool, port: "write.one", kind: "command" }, { ...tool, port: "watch.one", delivery: "stream" }, { ...tool, port: "events.one", kind: "event", delivery: "stream" }] } : { ...emptyPage, contracts: rows.map(c => ({ ...c, selected: enabled && c.selected, hostEnabled: enabled && c.hostEnabled })) },
       "external-gateway.package.set": () => { enabled = true; return { ok: true, warning: null }; },
@@ -248,7 +249,7 @@ describe("Managed token coordinator routing", () => {
       "external-gateway.status.get": () => ({ ...status, tokens: [{ id: "managed", label: "Managed CLI", generation: 1, managed: true }] }),
       "external-gateway.setup.status": () => ({ operationId: null, intent: null, phase: "idle", command: "unchanged", skill: "not-requested", access: "unchanged", error: null, commandPath: null, skillPath: null }),
       "external-gateway.setup.inspect": () => connectedInspection,
-      "external-gateway.setup.preview": () => ({ planId: "rotate-plan", intent: "rotate", commandPath: "/private/fixture/.local/bin/tmx", skillPath: null, credentialChange: true, commandChange: { disposition: "unchanged", installed: { installation: "opaque", version: "1.1.0", sha256: "a".repeat(64) }, proposed: { installation: "opaque", version: "1.1.0", sha256: "a".repeat(64) } }, skillChange: "not-requested" }),
+      "external-gateway.setup.preview": () => ({ planId: "rotate-plan", intent: "rotate", commandPath: "/private/fixture/.local/bin/cdls", skillPath: null, credentialChange: true, commandChange: { disposition: "unchanged", installed: { installation: "opaque", version: "1.1.0", sha256: "a".repeat(64) }, proposed: { installation: "opaque", version: "1.1.0", sha256: "a".repeat(64) } }, skillChange: "not-requested" }),
       "external-gateway.setup.apply": () => ({ operationId: "rotating" }),
       "external-gateway.token.revoke": () => ({ ok: true, warning: null }),
     });
@@ -276,7 +277,7 @@ describe("Revised A mount-owned controls", () => {
     field(root, "Open configuration").click(); expect(openSettings.mock.calls).toEqual([[]]);
     expect(client.calls.some(c => c.operation.includes("navigation"))).toBe(false);
     await unmount?.(); root = setup(fake()); await flush();
-    expect(field(root, "Open configuration").disabled).toBe(true); expect(root.textContent).toContain("Update Teamarness");
+    expect(field(root, "Open configuration").disabled).toBe(true); expect(root.textContent).toContain("Update Cloudless");
   });
   it("dismisses bind presentation only, retries the saved port explicitly, and catalog refresh never changes a listener", async () => {
     let current = { ...status, desiredEnabled: true, port: 32123, warning: "listener_bind_failed" as string | null };

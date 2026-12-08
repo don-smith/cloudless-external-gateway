@@ -1,13 +1,13 @@
 //! Verifies: TEAM.SYS.PKG-R02, R05, R09, R13. Membership signals stop idle sockets.
 use http_support::backend_environment;
 mod http_support;
+use cloudless_package_sdk::testing::{HarnessBuilder, ScriptedCapability};
 use http_support::*;
 use serde_json::{Value, json};
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use teamarness_package_sdk::testing::{HarnessBuilder, ScriptedCapability};
 use tokio::{io::AsyncReadExt, net::TcpStream};
 
 fn snapshot(present: bool, epoch: u64) -> Value {
@@ -33,9 +33,9 @@ async fn membership_loss_stops_idle_listener_and_old_connections_without_request
         HarnessBuilder::new(backend_environment::router().into_backend())
             .data_directory(dir.path().canonicalize().unwrap())
             .installation(&"b".repeat(64), "Local")
-            .capability("teamarness.membership", membership)
+            .capability("cloudless.membership", membership)
             .capability_version(
-                "teamarness.package-ports",
+                "cloudless.package-ports",
                 ScriptedCapability::new().calls(move |m, p| provider.lock().unwrap().call(m, p)),
                 3,
                 0,
@@ -105,8 +105,8 @@ async fn membership_loss_stops_idle_listener_and_old_connections_without_request
     h.shutdown().await.unwrap();
 }
 
-use teamarness_generated_package_backend::{State, policy::Policy};
-use teamarness_package_sdk::{BackendError, Context, Empty, testing::Harness};
+use cloudless_generated_package_backend::{State, policy::Policy};
+use cloudless_package_sdk::{BackendError, Context, Empty, testing::Harness};
 
 struct Fixture {
     roster: Arc<Mutex<Result<Value, BackendError>>>,
@@ -155,9 +155,9 @@ impl Fixture {
         let mut h = HarnessBuilder::new(r.into_backend())
             .data_directory(dir.canonicalize().unwrap())
             .installation(&"b".repeat(64), "Local")
-            .capability("teamarness.membership", membership)
+            .capability("cloudless.membership", membership)
             .capability_version(
-                "teamarness.package-ports",
+                "cloudless.package-ports",
                 ScriptedCapability::new().calls(move |m, p| provider.lock().unwrap().call(m, p)),
                 3,
                 0,
@@ -487,9 +487,9 @@ async fn membership_loss_retires_pending_http_observer_without_replaying_owned_s
     let mut h = HarnessBuilder::new(r.into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", f.membership.clone())
+        .capability("cloudless.membership", f.membership.clone())
         .capability_version(
-            "teamarness.package-ports",
+            "cloudless.package-ports",
             ScriptedCapability::new().calls(move |m, p| {
                 if m == "invoke" {
                     paused.entered.notify_one();
@@ -567,11 +567,11 @@ async fn late_membership_snapshot_cannot_undo_manual_suspension() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn membership_invalidation_fences_listener_enable_pending_durable_publication() {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use teamarness_generated_package_backend::{
+    use cloudless_generated_package_backend::{
         config::{StorageFault, WriteStage},
         tokens::OsEntropy,
     };
+    use std::sync::atomic::{AtomicBool, Ordering};
     struct Fault {
         armed: AtomicBool,
         barrier: Arc<Pause>,
@@ -611,8 +611,8 @@ async fn membership_invalidation_fences_listener_enable_pending_durable_publicat
     let mut h = HarnessBuilder::new(r.into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", f.membership.clone())
-        .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+        .capability("cloudless.membership", f.membership.clone())
+        .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -658,10 +658,10 @@ async fn one_workspace_membership_loss_does_not_stop_another_workspace_listener(
         .workspace("workspace2", "Other Workspace")
         .installation(&"b".repeat(64), "Local")
         .capability(
-            "teamarness.membership",
+            "cloudless.membership",
             ScriptedCapability::new().calls(move |_, _| Ok(roster.clone())),
         )
-        .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+        .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
         .start()
         .await;
     other.activate().await.unwrap();
@@ -685,10 +685,10 @@ async fn missing_or_wrong_major_membership_grant_cannot_activate() {
         let mut builder = HarnessBuilder::new(backend_environment::router().into_backend())
             .data_directory(dir.path().canonicalize().unwrap())
             .installation(&"b".repeat(64), "Local")
-            .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0);
+            .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0);
         if let Some(major) = major {
             builder = builder.capability_version(
-                "teamarness.membership",
+                "cloudless.membership",
                 ScriptedCapability::new(),
                 major,
                 0,

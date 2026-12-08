@@ -2,10 +2,10 @@
 #[path = "support/environment.rs"]
 mod backend_environment;
 mod membership_support;
-use serde_json::json;
-use teamarness_package_sdk::testing::{
+use cloudless_package_sdk::testing::{
     HarnessBuilder, ScriptedCapability, assert_router_matches_contract,
 };
+use serde_json::json;
 #[test]
 fn router_matches_the_ui_contract() {
     assert_router_matches_contract(
@@ -19,8 +19,8 @@ async fn default_disabled_tokens_are_durable_and_secrets_are_one_time() {
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -62,8 +62,8 @@ async fn default_disabled_tokens_are_durable_and_secrets_are_one_time() {
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -78,13 +78,13 @@ async fn default_disabled_tokens_are_durable_and_secrets_are_one_time() {
 
 #[tokio::test]
 async fn failed_revocation_cannot_be_resurrected_by_a_later_unrelated_write() {
+    use cloudless_generated_package_backend::{
+        config::{StorageFault, WriteStage},
+        tokens::OsEntropy,
+    };
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-    };
-    use teamarness_generated_package_backend::{
-        config::{StorageFault, WriteStage},
-        tokens::OsEntropy,
     };
     struct Fault(AtomicBool);
     impl StorageFault for Fault {
@@ -104,8 +104,8 @@ async fn failed_revocation_cannot_be_resurrected_by_a_later_unrelated_write() {
     )
     .data_directory(dir.path().canonicalize().unwrap())
     .installation(&"b".repeat(64), "Local")
-    .capability("teamarness.membership", membership_support::present())
-    .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+    .capability("cloudless.membership", membership_support::present())
+    .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
     .start()
     .await;
     h.activate().await.unwrap();
@@ -144,13 +144,13 @@ async fn failed_revocation_cannot_be_resurrected_by_a_later_unrelated_write() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancelled_waiter_cannot_release_actual_file_transaction_ownership() {
+    use cloudless_generated_package_backend::{
+        config::{StorageFault, WriteStage},
+        tokens::OsEntropy,
+    };
     use std::sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
-    };
-    use teamarness_generated_package_backend::{
-        config::{StorageFault, WriteStage},
-        tokens::OsEntropy,
     };
     struct Pause {
         entered: tokio::sync::Notify,
@@ -179,8 +179,8 @@ async fn cancelled_waiter_cannot_release_actual_file_transaction_ownership() {
     )
     .data_directory(dir.path().canonicalize().unwrap())
     .installation(&"b".repeat(64), "Local")
-    .capability("teamarness.membership", membership_support::present())
-    .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+    .capability("cloudless.membership", membership_support::present())
+    .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
     .start()
     .await;
     h.activate().await.unwrap();
@@ -225,8 +225,8 @@ async fn token_limit_and_closed_ui_requests_fail_without_secret_or_partial_write
     let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
         .data_directory(dir.path().canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -271,7 +271,7 @@ async fn token_limit_and_closed_ui_requests_fail_without_secret_or_partial_write
 }
 #[tokio::test]
 async fn entropy_failure_is_visible_and_cannot_create_credentials() {
-    use teamarness_generated_package_backend::tokens::{Entropy, EntropyError};
+    use cloudless_generated_package_backend::tokens::{Entropy, EntropyError};
     struct Broken;
     impl Entropy for Broken {
         fn fill(&self, _: &mut [u8]) -> Result<(), EntropyError> {
@@ -284,8 +284,8 @@ async fn entropy_failure_is_visible_and_cannot_create_credentials() {
     )
     .data_directory(dir.path().canonicalize().unwrap())
     .installation(&"b".repeat(64), "Local")
-    .capability("teamarness.membership", membership_support::present())
-    .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+    .capability("cloudless.membership", membership_support::present())
+    .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
     .start()
     .await;
     h.activate().await.unwrap();

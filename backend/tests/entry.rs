@@ -9,8 +9,8 @@ use tokio::{
 const TOKEN: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 fn host_args() -> [String; 2] {
     [
-        format!("--teamarness-launch-token={TOKEN}"),
-        "--teamarness-protocol=1".into(),
+        format!("--cloudless-launch-token={TOKEN}"),
+        "--cloudless-protocol=1".into(),
     ]
 }
 async fn send(child: &mut Child, frame: Value) {
@@ -61,15 +61,15 @@ async fn initialize_for(
         child,
         json!({
             "kind":"initialize", "nonce":"bm9uY2U", "package":{
-                "identity":"dev.teamarness.external-gateway", "version":"1.1.0",
+                "identity":"team.cloudless.external-gateway", "version":"1.1.0",
                 "manifestDigest":"0".repeat(64), "backendDigest":"1".repeat(64)
             }, "uiContractDigest":"2".repeat(64), "processGeneration":"1",
             "workspace":{"id":workspace,"name":"Entry test"},
             "installation":{"identity":installation,"displayName":"Private test"},
             "dataDirectory":{"path":data,"continuityId":"Y29udGludWl0eQ"},
             "protocol":{"major":1,"minor":1},"capabilities":if activate {json!([
-                {"identity":"teamarness.membership","grant":"bWVtYmVyc2hpcA","major":1,"minor":0},
-                {"identity":"teamarness.package-ports","grant":"cG9ydHM","major":3,"minor":0}
+                {"identity":"cloudless.membership","grant":"bWVtYmVyc2hpcA","major":1,"minor":0},
+                {"identity":"cloudless.package-ports","grant":"cG9ydHM","major":3,"minor":0}
             ])} else {json!([])},
             "limits":{"maxFrameBytes":1048576,"maxInFlightEachDirection":32,
                 "maxWriterFrames":64,"maxWriterBytes":8388608,"initialStreamCredit":32}
@@ -110,7 +110,7 @@ async fn health_and_shutdown(mut child: Child) {
 async fn production_accepts_actual_host_launch_without_activation() {
     let data = tempfile::tempdir().unwrap();
     let mut child = spawn(Path::new(env!(
-        "CARGO_BIN_EXE_teamarness-generated-package-backend"
+        "CARGO_BIN_EXE_cloudless-generated-package-backend"
     )));
     initialize(&mut child, &data.path().canonicalize().unwrap()).await;
     health_and_shutdown(child).await;
@@ -118,7 +118,7 @@ async fn production_accepts_actual_host_launch_without_activation() {
 }
 #[test]
 fn malformed_duplicate_and_mixed_host_arguments_refuse_without_token_disclosure() {
-    let exe = env!("CARGO_BIN_EXE_teamarness-generated-package-backend");
+    let exe = env!("CARGO_BIN_EXE_cloudless-generated-package-backend");
     let args = host_args();
     for invalid in [
         vec![args[0].as_str()],
@@ -126,15 +126,15 @@ fn malformed_duplicate_and_mixed_host_arguments_refuse_without_token_disclosure(
         vec![args[1].as_str(), args[0].as_str()],
         vec![args[0].as_str(), args[1].as_str(), args[0].as_str()],
         vec![args[0].as_str(), args[1].as_str(), "extra"],
-        vec![args[0].as_str(), "--teamarness-protocol=2"],
-        vec!["--teamarness-launch-token=bad", args[1].as_str()],
+        vec![args[0].as_str(), "--cloudless-protocol=2"],
+        vec!["--cloudless-launch-token=bad", args[1].as_str()],
         vec![
-            "--teamarness-launch-token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB",
+            "--cloudless-launch-token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB",
             args[1].as_str(),
         ],
-        vec!["--tmx-cli", args[0].as_str(), args[1].as_str()],
-        vec!["--tmx-picker", args[0].as_str(), args[1].as_str()],
-        vec![args[0].as_str(), args[1].as_str(), "--tmx-cli"],
+        vec!["--cdls-cli", args[0].as_str(), args[1].as_str()],
+        vec!["--cdls-picker", args[0].as_str(), args[1].as_str()],
+        vec![args[0].as_str(), args[1].as_str(), "--cdls-cli"],
     ] {
         let output = std::process::Command::new(exe)
             .args(invalid)
@@ -164,7 +164,7 @@ fn fixture_executable() -> std::path::PathBuf {
                     "build",
                     "--locked",
                     "-p",
-                    "teamarness-generated-package-backend",
+                    "cloudless-generated-package-backend",
                     "--example",
                     "backend-fixture"
                 ])
@@ -207,9 +207,9 @@ fn fixture_requires_private_canonical_root_before_sdk_without_home_fallback() {
         let mut cmd = std::process::Command::new(fixture_executable());
         cmd.args(host_args())
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_HOME", home.path());
+            .env("CLOUDLESS_FIXTURE_HOME", home.path());
         if let Some(path) = invalid {
-            cmd.env("TEAMARNESS_FIXTURE_ROOT", path);
+            cmd.env("CLOUDLESS_FIXTURE_ROOT", path);
         }
         let output = cmd.output().unwrap();
         assert_eq!(output.status.code(), Some(2));
@@ -264,7 +264,7 @@ async fn fixture_activation_shares_installation_home_across_workspaces_and_separ
         let mut child = Command::new(fixture_executable())
             .args(host_args())
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_ROOT", &root)
+            .env("CLOUDLESS_FIXTURE_ROOT", &root)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -300,8 +300,8 @@ async fn fixture_activation_shares_installation_home_across_workspaces_and_separ
     assert_eq!(std::fs::read_dir(&root).unwrap().count(), 2);
 }
 #[test]
-fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
-    use teamarness_generated_package_backend::client_store::{ClientStore, Connection};
+fn copied_fixture_cdls_uses_only_explicit_child_home_and_shared_cli_logic() {
+    use cloudless_generated_package_backend::client_store::{ClientStore, Connection};
     let root = private_root();
     let root = root.path().canonicalize().unwrap();
     let home = root.join(HOME_B);
@@ -325,10 +325,10 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
         })
         .unwrap();
     // Publish the exact fixture bytes through the real digest-checking managed-copy path.
-    use sha2::{Digest, Sha256};
-    use teamarness_generated_package_backend::managed_install::{
+    use cloudless_generated_package_backend::managed_install::{
         Admitted, Approval, ManagedInstaller,
     };
+    use sha2::{Digest, Sha256};
     // Admit a private owner-only copy, as the Host admits Backend bytes: Cargo's output
     // and its directories follow the build umask (group-writable under Ubuntu's 0002).
     let source = root.join("admitted-fixture");
@@ -346,7 +346,7 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
         )
         .unwrap();
     installer.apply(&plan, Approval::Explicit).unwrap();
-    let installed = home.join(".local/bin/tmx");
+    let installed = home.join(".local/bin/cdls");
     assert_eq!(
         std::fs::read(&installed).unwrap(),
         std::fs::read(&source).unwrap()
@@ -366,7 +366,7 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
     };
     let runnable = root.join("runnable");
     std::fs::create_dir(&runnable).unwrap();
-    let copy = runnable.join("tmx");
+    let copy = runnable.join("cdls");
     cp(&installed, &copy);
     assert_eq!(
         std::fs::read(&copy).unwrap(),
@@ -375,7 +375,7 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
     let output = std::process::Command::new(&copy)
         .arg("workspaces")
         .env_clear()
-        .env("TEAMARNESS_FIXTURE_HOME", &home)
+        .env("CLOUDLESS_FIXTURE_HOME", &home)
         .output()
         .unwrap();
     assert!(output.status.success());
@@ -394,7 +394,7 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
         let output = std::process::Command::new(&copy)
             .args(args)
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_HOME", &home)
+            .env("CLOUDLESS_FIXTURE_HOME", &home)
             .output()
             .unwrap();
         assert!(output.status.success());
@@ -402,29 +402,29 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
     // The skill names the canonical invoked copy, never the managed home path it was copied from.
     let moved = root.join("agent's fixture dir");
     std::fs::create_dir(&moved).unwrap();
-    cp(&installed, &moved.join("tmx"));
-    let expected = include_str!("../resources/teamarness/SKILL.md").replace(
+    cp(&installed, &moved.join("cdls"));
+    let expected = include_str!("../resources/cloudless/SKILL.md").replace(
         "{{COMMAND}}",
         &format!(
-            "'{}'\\''s fixture dir/tmx'",
+            "'{}'\\''s fixture dir/cdls'",
             root.join("agent").to_str().unwrap()
         ),
     );
-    for args in [vec!["--skill"], vec!["--tmx-cli", "--skill"]] {
-        let output = std::process::Command::new(moved.join("tmx"))
+    for args in [vec!["--skill"], vec!["--cdls-cli", "--skill"]] {
+        let output = std::process::Command::new(moved.join("cdls"))
             .args(&args)
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_HOME", &home)
+            .env("CLOUDLESS_FIXTURE_HOME", &home)
             .output()
             .unwrap();
         assert_eq!(output.status.code(), Some(0));
         assert!(output.stderr.is_empty());
         assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
     }
-    let refused = std::process::Command::new(moved.join("tmx"))
+    let refused = std::process::Command::new(moved.join("cdls"))
         .args(["--skill", "extra"])
         .env_clear()
-        .env("TEAMARNESS_FIXTURE_HOME", &home)
+        .env("CLOUDLESS_FIXTURE_HOME", &home)
         .output()
         .unwrap();
     assert_eq!(refused.status.code(), Some(2));
@@ -438,9 +438,9 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
         let mut cmd = std::process::Command::new(&copy);
         cmd.arg("workspaces")
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_ROOT", &root);
+            .env("CLOUDLESS_FIXTURE_ROOT", &root);
         if let Some(home) = missing_or_invalid {
-            cmd.env("TEAMARNESS_FIXTURE_HOME", home);
+            cmd.env("CLOUDLESS_FIXTURE_HOME", home);
         }
         let output = cmd.output().unwrap();
         assert_eq!(output.status.code(), Some(2));
@@ -449,14 +449,14 @@ fn copied_fixture_tmx_uses_only_explicit_child_home_and_shared_cli_logic() {
     let output = std::process::Command::new(&copy)
         .args(host_args())
         .env_clear()
-        .env("TEAMARNESS_FIXTURE_HOME", &home)
+        .env("CLOUDLESS_FIXTURE_HOME", &home)
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.starts_with(b"{\"error\":"));
     // Picker selection precedes fixture root/home handling and never opens a runtime.
     let picker = std::process::Command::new(fixture_executable())
-        .arg("--tmx-picker")
+        .arg("--cdls-picker")
         .env_clear()
         .output()
         .unwrap();
@@ -491,7 +491,7 @@ async fn fixture_refuses_unsafe_children_and_replaced_pinned_root_without_repair
         let mut child = Command::new(fixture_executable())
             .args(host_args())
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_ROOT", &root)
+            .env("CLOUDLESS_FIXTURE_ROOT", &root)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

@@ -1,10 +1,10 @@
+use cloudless_generated_package_backend::{
+    cli::{Outcome, args, execute},
+    client_store::{ClientStore, Connection},
+};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicUsize, Ordering},
-};
-use teamarness_generated_package_backend::{
-    cli::{Outcome, args, execute},
-    client_store::{ClientStore, Connection},
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
