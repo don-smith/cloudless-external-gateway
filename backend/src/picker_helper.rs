@@ -54,7 +54,7 @@ fn choose() -> u8 {
     };
     objc2_app_kit::NSApplication::sharedApplication(main).finishLaunching();
     let selected = rfd::FileDialog::new()
-        .set_title("Choose a Teamarness skill folder")
+        .set_title("Choose a Cloudless skill folder")
         .pick_folder();
     match selected {
         None => emit(json!({"version":1,"outcome":"cancelled"})),

@@ -1,4 +1,4 @@
-import { describePackageError, isAbortError, isPackageRequestError, packageErrorCode, type PackageSubscription, type TypedPackageClient } from "@teamarness/package-ui-sdk";
+import { describePackageError, isAbortError, isPackageRequestError, packageErrorCode, type PackageSubscription, type TypedPackageClient } from "@cloudless/package-ui-sdk";
 import type { PackageContract, SetupInspection, SetupStatus, Status } from "./contract.generated";
 import { action, node, notification } from "./dom";
 type Preview = PackageContract["requests"]["external-gateway.setup.preview"];

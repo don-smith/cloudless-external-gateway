@@ -2,6 +2,11 @@
 mod membership_support;
 #[path = "support/setup.rs"]
 mod support;
+use cloudless_generated_package_backend::{
+    config::{StorageFault, WriteStage},
+    managed_install::{Boundary, InstallFault},
+    setup::{Effect, SetupFault},
+};
 use serde_json::json;
 use std::{
     fs,
@@ -12,11 +17,6 @@ use std::{
     time::Duration,
 };
 use support::*;
-use teamarness_generated_package_backend::{
-    config::{StorageFault, WriteStage},
-    managed_install::{Boundary, InstallFault},
-    setup::{Effect, SetupFault},
-};
 const BOUNDARIES: [Boundary; 15] = [
     Boundary::JournalWrite,
     Boundary::JournalSync,
@@ -68,7 +68,7 @@ impl SetupFault for NoCredentialEffects {
 fn root(f: &Fixture) -> std::path::PathBuf {
     f.home
         .path()
-        .join(".local/share/teamarness/external-gateway")
+        .join(".local/share/cloudless/external-gateway")
 }
 #[tokio::test]
 async fn cli_faults_at_every_installer_boundary_never_fall_back_to_credential_recovery() {
@@ -115,24 +115,24 @@ async fn cli_faults_at_every_installer_boundary_never_fall_back_to_credential_re
 
 #[test]
 fn cli_only_process_child() {
-    let Some(home) = std::env::var_os("TMX_CLI_SETUP_TEST_HOME") else {
+    let Some(home) = std::env::var_os("CDLS_CLI_SETUP_TEST_HOME") else {
         return;
     };
-    let data = std::path::PathBuf::from(std::env::var_os("TMX_CLI_SETUP_TEST_DATA").unwrap());
+    let data = std::path::PathBuf::from(std::env::var_os("CDLS_CLI_SETUP_TEST_DATA").unwrap());
     let source = data.join("source");
-    let digest = teamarness_generated_package_backend::catalog::digest(&fs::read(&source).unwrap());
+    let digest = cloudless_generated_package_backend::catalog::digest(&fs::read(&source).unwrap());
     let mut e =
-        teamarness_generated_package_backend::setup::BackendEnvironment::injected(home.into())
+        cloudless_generated_package_backend::setup::BackendEnvironment::injected(home.into())
             .with_admitted_source(
                 source,
-                teamarness_generated_package_backend::managed_install::Admitted::new(
+                cloudless_generated_package_backend::managed_install::Admitted::new(
                     &"b".repeat(64),
                     "1.0.0",
                     &digest,
                 )
                 .unwrap(),
             );
-    let index: usize = std::env::var("TMX_CLI_SETUP_TEST_BOUNDARY")
+    let index: usize = std::env::var("CDLS_CLI_SETUP_TEST_BOUNDARY")
         .unwrap()
         .parse()
         .unwrap();
@@ -144,17 +144,17 @@ fn cli_only_process_child() {
     e.setup_fault = Some(Arc::new(NoCredentialEffects));
     e.client_fault = Some(Arc::new(NoCredentialEffects));
     tokio::runtime::Runtime::new().unwrap().block_on(async {
-        let mut h = teamarness_package_sdk::testing::HarnessBuilder::new(
-            teamarness_generated_package_backend::router_with_environment(e).into_backend(),
+        let mut h = cloudless_package_sdk::testing::HarnessBuilder::new(
+            cloudless_generated_package_backend::router_with_environment(e).into_backend(),
         )
         .process_minor(1)
-        .package_identity("dev.teamarness.external-gateway")
+        .package_identity("team.cloudless.external-gateway")
         .data_directory(data)
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
+        .capability("cloudless.membership", membership_support::present())
         .capability_version(
-            "teamarness.package-ports",
-            teamarness_package_sdk::testing::ScriptedCapability::new(),
+            "cloudless.package-ports",
+            cloudless_package_sdk::testing::ScriptedCapability::new(),
             3,
             0,
         )
@@ -171,7 +171,7 @@ async fn cli_process_death_recovers_exact_publication_despite_malformed_private_
     for (index, at) in BOUNDARIES.iter().enumerate() {
         let f = Fixture::new();
         // Create only safe private directories via the real ClientStore, then seed invalid data.
-        let store = teamarness_generated_package_backend::client_store::ClientStore::for_home(
+        let store = cloudless_generated_package_backend::client_store::ClientStore::for_home(
             &f.home.path().canonicalize().unwrap(),
         )
         .unwrap();
@@ -182,14 +182,14 @@ async fn cli_process_death_recovers_exact_publication_despite_malformed_private_
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "cli_only_process_child", "--nocapture"])
             .env(
-                "TMX_CLI_SETUP_TEST_HOME",
+                "CDLS_CLI_SETUP_TEST_HOME",
                 f.home.path().canonicalize().unwrap(),
             )
             .env(
-                "TMX_CLI_SETUP_TEST_DATA",
+                "CDLS_CLI_SETUP_TEST_DATA",
                 f.data.path().canonicalize().unwrap(),
             )
-            .env("TMX_CLI_SETUP_TEST_BOUNDARY", index.to_string())
+            .env("CDLS_CLI_SETUP_TEST_BOUNDARY", index.to_string())
             .output()
             .unwrap();
         assert_eq!(
@@ -340,9 +340,9 @@ struct PreparedFailure;
 impl SetupFault for PreparedFailure {
     fn checkpoint(
         &self,
-        t: teamarness_generated_package_backend::setup::Transition,
+        t: cloudless_generated_package_backend::setup::Transition,
     ) -> std::io::Result<()> {
-        if t == teamarness_generated_package_backend::setup::Transition::Prepared {
+        if t == cloudless_generated_package_backend::setup::Transition::Prepared {
             Err(std::io::Error::other("preserve legacy prepared journal"))
         } else {
             Ok(())
@@ -527,15 +527,15 @@ async fn separate_profiles_contend_on_installer_not_private_credential_owner() {
         .await
         .unwrap();
     let other = Fixture::new();
-    let e = teamarness_generated_package_backend::setup::BackendEnvironment::injected(
+    let e = cloudless_generated_package_backend::setup::BackendEnvironment::injected(
         f.home.path().canonicalize().unwrap(),
     )
     .with_admitted_source(
         other.source.clone(),
-        teamarness_generated_package_backend::managed_install::Admitted::new(
+        cloudless_generated_package_backend::managed_install::Admitted::new(
             &"b".repeat(64),
             "1.0.0",
-            &teamarness_generated_package_backend::catalog::digest(
+            &cloudless_generated_package_backend::catalog::digest(
                 &fs::read(&other.source).unwrap(),
             ),
         )
@@ -613,7 +613,7 @@ async fn published_command_with_pending_receipt(old_receipt: bool) {
         "repair-required"
     );
     assert_eq!(
-        fs::read(f.home.path().join(".local/bin/tmx")).unwrap(),
+        fs::read(f.home.path().join(".local/bin/cdls")).unwrap(),
         fs::read(&f.source).unwrap()
     );
     assert_eq!(fs::read(&receipt).ok(), before);

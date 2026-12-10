@@ -120,7 +120,7 @@ async fn malformed_headers_targets_and_methods_cannot_dispatch() {
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn token_revoke_and_regenerate_before_final_local_admission_prevent_dispatch() {
-    use teamarness_generated_package_backend::policy::Change;
+    use cloudless_generated_package_backend::policy::Change;
     for regenerate in [false, true] {
         let d = tempfile::tempdir().unwrap();
         let p = Arc::new(Mutex::new(Provider::new()));
@@ -152,7 +152,7 @@ async fn token_revoke_and_regenerate_before_final_local_admission_prevent_dispat
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn already_authorized_read_finishes_once_after_revoke() {
-    use teamarness_generated_package_backend::policy::Change;
+    use cloudless_generated_package_backend::policy::Change;
     let d = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     let armed = Arc::new(Mutex::new(None));
@@ -182,7 +182,7 @@ async fn already_authorized_read_finishes_once_after_revoke() {
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn tool_or_master_disable_before_final_local_admission_prevents_dispatch() {
-    use teamarness_generated_package_backend::policy::{Change, ToolChange};
+    use cloudless_generated_package_backend::policy::{Change, ToolChange};
     for master in [false, true] {
         let d = tempfile::tempdir().unwrap();
         let p = Arc::new(Mutex::new(Provider::new()));
@@ -249,13 +249,13 @@ async fn tool_or_master_disable_before_final_local_admission_prevents_dispatch()
 }
 #[tokio::test]
 async fn changed_provider_and_route_are_refused_without_automatic_call_retry() {
-    use teamarness_package_sdk::BackendError;
+    use cloudless_package_sdk::BackendError;
     let d = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     let mut h = start(p.clone(), d.path()).await;
     select(&mut h).await;
     let (port, bearer) = enable(&mut h).await;
-    p.lock().unwrap().provider = "dev.teamarness.conversations".into();
+    p.lock().unwrap().provider = "team.cloudless.conversations".into();
     // Identity is selectable, but replacing the saved exact Provider requires review.
     assert_eq!(post(port, &bearer, call(json!({}))).await.0, 409);
     assert_eq!(

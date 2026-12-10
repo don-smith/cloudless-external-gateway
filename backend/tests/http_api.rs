@@ -18,7 +18,7 @@ async fn listener_authenticates_before_revealing_manifest_or_unknown_routes() {
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../../contracts/http-v1.schema.json")).unwrap();
     let contract = json!({"schemaVersion":1,"$defs":schema["$defs"],"requests":{"test.manifest":{"request":{"type":"object","additionalProperties":false},"response":{"$ref":"#/$defs/manifest"}}},"subscriptions":{}});
-    teamarness_package_contract::ui_contract::compile_ui_contract(
+    cloudless_package_contract::ui_contract::compile_ui_contract(
         &serde_json::to_vec(&contract).unwrap(),
     )
     .unwrap()
@@ -89,7 +89,7 @@ async fn enabled_schema_contains_only_selected_reads_and_reachable_definitions_a
 }
 #[tokio::test]
 async fn arbitrary_values_provider_errors_and_live_guide_bytes_are_preserved_without_secrets() {
-    use teamarness_package_sdk::BackendError;
+    use cloudless_package_sdk::BackendError;
     let dir = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     p.lock().unwrap().document["contracts"][0]["ports"][1]["response"] = json!({});
@@ -101,7 +101,7 @@ async fn arbitrary_values_provider_errors_and_live_guide_bytes_are_preserved_wit
         json!(42),
         json!("text"),
         json!([1, false]),
-        json!({"$teamarnessPortEnvelope":1,"$teamarnessPortValue":null}),
+        json!({"$cloudlessPortEnvelope":1,"$cloudlessPortValue":null}),
     ] {
         p.lock().unwrap().result = value.clone();
         assert_eq!(
@@ -116,7 +116,7 @@ async fn arbitrary_values_provider_errors_and_live_guide_bytes_are_preserved_wit
     assert_eq!(guide["markdown"], p.lock().unwrap().guide);
     assert_eq!(
         guide["guideSha256"],
-        teamarness_generated_package_backend::catalog::digest(p.lock().unwrap().guide.as_bytes())
+        cloudless_generated_package_backend::catalog::digest(p.lock().unwrap().guide.as_bytes())
     );
     let mut write = call(json!({}));
     write["port"] = "write.item".into();
@@ -217,7 +217,7 @@ async fn four_shapes_are_exact_opt_in_and_commands_dispatch_from_metadata() {
 
 #[tokio::test]
 async fn complete_provider_conflict_details_survive_without_host_diagnostics() {
-    use teamarness_package_sdk::BackendError;
+    use cloudless_package_sdk::BackendError;
     let dir = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     let mut h = start(p.clone(), dir.path()).await;
@@ -238,7 +238,7 @@ async fn complete_provider_conflict_details_survive_without_host_diagnostics() {
 
 #[tokio::test]
 async fn command_result_loss_is_uncertain_but_authoritative_refusal_is_certain() {
-    use teamarness_package_sdk::BackendError;
+    use cloudless_package_sdk::BackendError;
     let dir = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     let mut h = start(p.clone(), dir.path()).await;
@@ -286,7 +286,7 @@ async fn command_result_loss_is_uncertain_but_authoritative_refusal_is_certain()
 
 #[tokio::test]
 async fn provider_details_are_complete_at_byte_and_depth_limits_and_dropped_whole_beyond() {
-    use teamarness_package_sdk::BackendError;
+    use cloudless_package_sdk::BackendError;
     let dir = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     let mut h = start(p.clone(), dir.path()).await;
@@ -319,7 +319,7 @@ async fn provider_details_are_complete_at_byte_and_depth_limits_and_dropped_whol
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn admitted_command_survives_observer_loss_and_revoke_with_slot_owned_until_terminal() {
-    use teamarness_generated_package_backend::policy::Change;
+    use cloudless_generated_package_backend::policy::Change;
     let d = tempfile::tempdir().unwrap();
     let p = Arc::new(Mutex::new(Provider::new()));
     let armed = Arc::new(Mutex::new(None));

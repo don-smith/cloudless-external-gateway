@@ -97,7 +97,7 @@ async fn explicit_port_change_and_workspace_tokens_are_isolated() {
 }
 #[tokio::test]
 async fn failed_port_commit_closes_provisional_socket_and_never_publishes_it() {
-    use teamarness_generated_package_backend::{
+    use cloudless_generated_package_backend::{
         config::{StorageFault, WriteStage},
         tokens::OsEntropy,
     };

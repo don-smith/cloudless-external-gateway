@@ -1,9 +1,9 @@
 //! Managed access through the typed router with private physical homes, real Policy/stores.
 mod membership_support;
+use cloudless_generated_package_backend::{router_with_environment, setup::BackendEnvironment};
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use teamarness_generated_package_backend::{router_with_environment, setup::BackendEnvironment};
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 async fn start(data: &std::path::Path, home: &std::path::Path) -> Harness {
     let source = data.join("source");
     support::write_private(&source, b"fixture admitted executable");
@@ -13,7 +13,7 @@ async fn start(data: &std::path::Path, home: &std::path::Path) -> Harness {
         .collect::<String>();
     let env = BackendEnvironment::injected(home.canonicalize().unwrap()).with_admitted_source(
         source.canonicalize().unwrap(),
-        teamarness_generated_package_backend::managed_install::Admitted::new(
+        cloudless_generated_package_backend::managed_install::Admitted::new(
             &"b".repeat(64),
             "1.0.0",
             &digest,
@@ -21,12 +21,12 @@ async fn start(data: &std::path::Path, home: &std::path::Path) -> Harness {
         .unwrap(),
     );
     let mut h = HarnessBuilder::new(router_with_environment(env).into_backend())
-        .package_identity("dev.teamarness.external-gateway")
-        .package_version(teamarness_generated_package_backend::PACKAGE_VERSION)
+        .package_identity("team.cloudless.external-gateway")
+        .package_version(cloudless_generated_package_backend::PACKAGE_VERSION)
         .data_directory(data.canonicalize().unwrap())
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", ScriptedCapability::new(), 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", ScriptedCapability::new(), 3, 0)
         .start()
         .await;
     h.activate().await.unwrap();
@@ -102,7 +102,7 @@ async fn connect_idempotent_apply_rotation_disconnect_and_no_secret_status() {
     );
     let s = finish(&mut h).await;
     assert_eq!(s["phase"], "complete", "{s}");
-    let store = teamarness_generated_package_backend::client_store::ClientStore::for_home(
+    let store = cloudless_generated_package_backend::client_store::ClientStore::for_home(
         &home.path().canonicalize().unwrap(),
     )
     .unwrap();
@@ -160,7 +160,7 @@ async fn four_previews_expire_and_policy_revision_or_destination_change_requires
         atomic::{AtomicU64, Ordering},
     };
     struct Clock(AtomicU64);
-    impl teamarness_generated_package_backend::setup::Clock for Clock {
+    impl cloudless_generated_package_backend::setup::Clock for Clock {
         fn seconds(&self) -> u64 {
             self.0.load(Ordering::SeqCst)
         }
@@ -322,13 +322,15 @@ async fn opaque_selection_only_closed_requests_and_exact_secret_free_status_watc
     assert!(!event.to_string().contains(&c.bearer));
     assert!(!event.to_string().contains(&c.origin_nonce));
     assert!(
-        !std::fs::read_to_string(folder.path().join("teamarness/SKILL.md"))
+        !std::fs::read_to_string(folder.path().join("cloudless/SKILL.md"))
             .unwrap()
             .contains(&c.bearer)
     );
     watch.close().await;
     s.policy
-        .change(teamarness_generated_package_backend::policy::Change::Revoke(c.token_id))
+        .change(cloudless_generated_package_backend::policy::Change::Revoke(
+            c.token_id,
+        ))
         .await
         .unwrap();
     let mut watch = h
@@ -344,7 +346,7 @@ async fn opaque_selection_only_closed_requests_and_exact_secret_free_status_watc
 }
 #[tokio::test]
 async fn duplicate_origin_never_hands_over_and_disconnect_does_not_depend_on_command_integrity() {
-    use teamarness_generated_package_backend::client_store::ClientStore;
+    use cloudless_generated_package_backend::client_store::ClientStore;
     let f = support::Fixture::new();
     let (mut h, _) = f.start().await;
     support::connect(&mut h).await;
@@ -355,10 +357,10 @@ async fn duplicate_origin_never_hands_over_and_disconnect_does_not_depend_on_com
     let e = BackendEnvironment::injected(f.home.path().canonicalize().unwrap())
         .with_admitted_source(
             other.source.clone(),
-            teamarness_generated_package_backend::managed_install::Admitted::new(
+            cloudless_generated_package_backend::managed_install::Admitted::new(
                 &"b".repeat(64),
                 "1.0.0",
-                &teamarness_generated_package_backend::catalog::digest(
+                &cloudless_generated_package_backend::catalog::digest(
                     &std::fs::read(&other.source).unwrap(),
                 ),
             )
@@ -380,7 +382,7 @@ async fn duplicate_origin_never_hands_over_and_disconnect_does_not_depend_on_com
     );
     o.shutdown().await.unwrap();
     std::fs::write(
-        f.home.path().join(".local/bin/tmx"),
+        f.home.path().join(".local/bin/cdls"),
         b"person modified command",
     )
     .unwrap();
@@ -396,7 +398,7 @@ async fn duplicate_origin_never_hands_over_and_disconnect_does_not_depend_on_com
             .is_empty()
     );
     assert_eq!(
-        std::fs::read(f.home.path().join(".local/bin/tmx")).unwrap(),
+        std::fs::read(f.home.path().join(".local/bin/cdls")).unwrap(),
         b"person modified command"
     );
     assert_eq!(
@@ -414,7 +416,7 @@ async fn real_activation_equal_noop_strict_newer_refresh_and_explicit_refusals()
     let (mut h, _) = f.start().await;
     support::connect(&mut h).await;
     h.shutdown().await.unwrap();
-    let command = f.home.path().join(".local/bin/tmx");
+    let command = f.home.path().join(".local/bin/cdls");
     let old = std::fs::metadata(&command).unwrap().modified().unwrap();
     let (h, _) = f.start().await;
     assert_eq!(
@@ -503,7 +505,7 @@ async fn local_record_deletion_is_not_revocation_and_never_recreates_a_credentia
     let (mut h, s) = f.start().await;
     support::connect(&mut h).await;
     let c = f.connections().remove(0);
-    let store = teamarness_generated_package_backend::client_store::ClientStore::for_home(
+    let store = cloudless_generated_package_backend::client_store::ClientStore::for_home(
         &f.home.path().canonicalize().unwrap(),
     )
     .unwrap();
@@ -529,7 +531,7 @@ async fn another_installation_activation_cannot_take_refresh_ownership() {
     let (mut h, _) = f.start().await;
     support::connect(&mut h).await;
     h.shutdown().await.unwrap();
-    let command = f.home.path().join(".local/bin/tmx");
+    let command = f.home.path().join(".local/bin/cdls");
     let before = std::fs::read(&command).unwrap();
     let other = support::Fixture::new();
     std::fs::write(&other.source, b"other Installation admitted v2").unwrap();
@@ -537,10 +539,10 @@ async fn another_installation_activation_cannot_take_refresh_ownership() {
     let e = BackendEnvironment::injected(f.home.path().canonicalize().unwrap())
         .with_admitted_source(
             other.source.clone(),
-            teamarness_generated_package_backend::managed_install::Admitted::new(
+            cloudless_generated_package_backend::managed_install::Admitted::new(
                 &owner,
                 "2.0.0",
-                &teamarness_generated_package_backend::catalog::digest(
+                &cloudless_generated_package_backend::catalog::digest(
                     &std::fs::read(&other.source).unwrap(),
                 ),
             )
@@ -559,11 +561,11 @@ async fn another_installation_activation_cannot_take_refresh_ownership() {
 
 #[tokio::test]
 async fn install_skill_and_its_explicit_repair_need_no_listener_or_credential_authority() {
+    use cloudless_generated_package_backend::managed_install::{Boundary, InstallFault};
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     };
-    use teamarness_generated_package_backend::managed_install::{Boundary, InstallFault};
     struct Fault(AtomicBool);
     impl InstallFault for Fault {
         fn before(&self, b: Boundary) -> std::io::Result<()> {
@@ -600,7 +602,7 @@ async fn install_skill_and_its_explicit_repair_need_no_listener_or_credential_au
     .unwrap();
     assert_eq!(support::finish(&mut h).await["phase"], "repair-required");
     assert_eq!(support::apply(&mut h, "repair").await["phase"], "complete");
-    assert!(folder.path().join("teamarness/SKILL.md").is_file());
+    assert!(folder.path().join("cloudless/SKILL.md").is_file());
     assert!(f.connections().is_empty());
     let snapshot = s.policy.setup_snapshot().await.unwrap();
     assert_eq!(snapshot.config.config_version, 1);
@@ -634,7 +636,7 @@ async fn explicit_preview_discloses_changed_command_bytes_and_repairs_without_to
         p["commandChange"]["proposed"]["sha256"]
     );
     assert_eq!(p["credentialChange"], false);
-    let contract = teamarness_package_contract::ui_contract::compile_ui_contract(include_bytes!(
+    let contract = cloudless_package_contract::ui_contract::compile_ui_contract(include_bytes!(
         "../../ui-contract.json"
     ))
     .unwrap();
@@ -653,7 +655,7 @@ async fn explicit_preview_discloses_changed_command_bytes_and_repairs_without_to
         .unwrap();
     assert_eq!(result["phase"], "complete");
     assert_eq!(
-        std::fs::read(f.home.path().join(".local/bin/tmx")).unwrap(),
+        std::fs::read(f.home.path().join(".local/bin/cdls")).unwrap(),
         b"same version new admitted bytes"
     );
     let current = f.connections().remove(0);
@@ -704,7 +706,7 @@ async fn repeated_connect_refuses_but_second_folder_install_preserves_managed_cr
         assert_eq!(outcome["phase"], "complete");
         assert_eq!(outcome["skill"], "installed");
         assert_eq!(outcome["access"], "unchanged");
-        assert!(folder.path().join("teamarness/SKILL.md").is_file());
+        assert!(folder.path().join("cloudless/SKILL.md").is_file());
         let current = f.connections().remove(0);
         assert_eq!(current.token_id, original.token_id);
         assert_eq!(current.generation, original.generation);

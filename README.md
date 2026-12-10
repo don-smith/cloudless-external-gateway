@@ -37,11 +37,11 @@ Each target ships a slightly different set of third-party components:
 - Only `aarch64-apple-darwin` ships the native folder chooser and its dependencies: `rfd` 0.16.1, `objc2` 0.6.5, `objc2-encode` 4.1.0, `objc2-foundation` 0.3.2 and `block2` 0.6.2 (MIT); `objc2-app-kit` 0.3.2, `objc2-core-foundation` 0.3.2 and `dispatch2` 0.3.1 (Zlib OR Apache-2.0 OR MIT); `raw-window-handle` 0.6.2 (MIT OR Apache-2.0 OR Zlib); and `log` 0.4.35 (MIT OR Apache-2.0).
 - Only `x86_64-unknown-linux-gnu` ships `linux-raw-sys` 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), the Linux backend of `rustix`.
 
-The embedded notices that `tmx --licenses` prints cover the union of both targets, so a given binary may not contain every listed component. To list the full set for one target, run `cargo tree --locked -p teamarness-generated-package-backend -e normal --target <triple>`.
+The embedded notices that `cdls --licenses` prints cover the union of both targets, so a given binary may not contain every listed component. To list the full set for one target, run `cargo tree --locked -p cloudless-generated-package-backend -e normal --target <triple>`.
 
 The build performs locked release compilation, UI assembly, final manifest/digest validation and a Backend smoke handshake. `npm test` includes vendor integrity, exact direct pins, contract/generated-type checks, locked workspace Rust tests, UI tests and assembler tests. A smoke handshake is not an HTTP or real-Host proof.
 
-The assembled Package Directory is `dist/dev.teamarness.external-gateway/`. Never edit it. `dist/`, `target/`, and `node_modules/` are ignored. No Teamarness checkout or sibling Package is a build dependency.
+The assembled Package Directory is `dist/team.cloudless.external-gateway/`. Never edit it. `dist/`, `target/`, and `node_modules/` are ignored. No Cloudless checkout or sibling Package is a build dependency.
 
 ## Contracts and source ownership
 
@@ -51,7 +51,7 @@ One shared policy applies to every valid token. Package enable alone selects no 
 
 ## Provenance and dependencies
 
-Foundation template 2 holds a canonical four-tree snapshot generated from clean committed Host revision `c798c2b93e80ca6f43aeacd68010f78210fb4446`. The PR integration refresh replaces only the generated UI SDK README's ADR reference after Gateway decisions were renumbered to 0044–0046; runtime SDK source is unchanged from the earlier `46a95356572edc38b3381bb349c9d66ede918fd0` snapshot. `teamarness-authoring.json` records `sdkRevisionDirty:false`, Package Process 1.1, UI host 3 and four exact vendor digests. `npm run check:vendor` independently recomputes them. There is no general in-place updater. Vendor source was not hand-patched. Confirmed streams require Provider process 1.1 support; legacy setup is refused clearly, without dropping ordinary compatible calls.
+Foundation template 2 holds a canonical four-tree snapshot generated from clean committed Host revision `c798c2b93e80ca6f43aeacd68010f78210fb4446`. The PR integration refresh replaces only the generated UI SDK README's ADR reference after Gateway decisions were renumbered to 0044–0046; runtime SDK source is unchanged from the earlier `46a95356572edc38b3381bb349c9d66ede918fd0` snapshot. `cloudless-authoring.json` records `sdkRevisionDirty:false`, Package Process 1.1, UI host 3 and four exact vendor digests. `npm run check:vendor` independently recomputes them. There is no general in-place updater. Vendor source was not hand-patched. Confirmed streams require Provider process 1.1 support; legacy setup is refused clearly, without dropping ordinary compatible calls.
 
 All Rust/npm direct versions are exact. Cargo/npm lockfiles belong to this project. G-only rustix 1.1.4 (std/fs/process, default features off) was explicitly approved for safe descriptor-relative no-follow file handling and UID checks, using the already qualified Host lock version. Source notices and dual MIT/Apache licenses remain with vendored trees. New third-party crates retain their upstream licenses; see `docs/dependencies.md`.
 
@@ -75,7 +75,7 @@ Refresh or page the catalog explicitly; each mounted view polls its displayed pa
 
 ## Membership and listener eligibility
 
-The Package also requires existing `teamarness.membership` 1.0. One Backend-owned event watcher observes canonical membership independently of HTTP requests or UI visibility. It starts closed, subscribes from the initial roster epoch and revalidates before publishing a listener. Membership loss stops accepts and retires existing connections within five seconds after stop begins, including manifest/onboarding and cached-schema routes. It preserves desired state, saved port, tokens and selections. Confirmed removal stays stopped across recovery/restart/reload/reinstall; there is no promise of re-inviting a causally removed identity.
+The Package also requires existing `cloudless.membership` 1.0. One Backend-owned event watcher observes canonical membership independently of HTTP requests or UI visibility. It starts closed, subscribes from the initial roster epoch and revalidates before publishing a listener. Membership loss stops accepts and retires existing connections within five seconds after stop begins, including manifest/onboarding and cached-schema routes. It preserves desired state, saved port, tokens and selections. Confirmed removal stays stopped across recovery/restart/reload/reinstall; there is no promise of re-inviting a causally removed identity.
 
 Monitoring failure is visibly unavailable, not confirmed removal. A usable stream may recover only on a valid later notification plus a fresh roster; a terminated stream needs explicit Package lifecycle recovery/reload. Recovery never overrides manual suspension or desired-disabled state. Already-authorized SDK calls may finish internally without delivering a response; no calls are replayed and no Provider-native cessation is promised. This watcher covers membership and its observation channel, not arbitrary Person presentation/storage failures that emit no membership signal. Real-Host correction qualification, M1–M5 (including membership in M4) and independent Verify remain pending.
 
@@ -159,7 +159,7 @@ Pending/invalid/conflicting state is shown separately from historical results.
 The optional skill helps an agent discover and use live Workspace tools. With
 the current CLI installed on macOS, **Install skill…** opens the native folder chooser;
 confirming the folder installs only the skill, and Cancel installs nothing.
-On other targets, install it by hand with `tmx --skill`.
+On other targets, install it by hand with `cdls --skill`.
 No folder is attached to credential actions. Connect, rotation and skill
 installation refuse any implicit CLI change: use Install/Update CLI first.
 Repair explicitly resumes previously accepted unfinished work. If it requires

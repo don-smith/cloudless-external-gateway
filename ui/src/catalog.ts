@@ -1,4 +1,4 @@
-import { describePackageError, isAbortError, packageErrorCode } from "@teamarness/package-ui-sdk";
+import { describePackageError, isAbortError, packageErrorCode } from "@cloudless/package-ui-sdk";
 import type { Contract, PackageContract, Tool } from "./contract.generated";
 import type { Client } from "./settings";
 import { action, icon, node, notification, toggle } from "./dom";

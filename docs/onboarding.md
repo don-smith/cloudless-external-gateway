@@ -1,6 +1,6 @@
 # Person-selected Workspace Port access
 
-Use the running numeric http://127.0.0.1:<PORT>/v1 URL supplied by the Person. The endpoint belongs to one Workspace. Send Authorization: Bearer <BEARER> on every request, using your own local secret mechanism. Never put credentials in URLs, saved guidance, logs, or Provider content. No Agent Binding, model endpoint or model credentials are needed in Teamarness.
+Use the running numeric http://127.0.0.1:<PORT>/v1 URL supplied by the Person. The endpoint belongs to one Workspace. Send Authorization: Bearer <BEARER> on every request, using your own local secret mechanism. Never put credentials in URLs, saved guidance, logs, or Provider content. No Agent Binding, model endpoint or model credentials are needed in Cloudless.
 
 ## Discover before calling
 

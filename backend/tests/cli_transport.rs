@@ -82,7 +82,7 @@ async fn zero_byte_operation_connection_failure_is_certain() {
 }
 #[test]
 fn protocol_budgets_and_header_boundaries_are_pinned() {
-    use teamarness_generated_package_backend::{
+    use cloudless_generated_package_backend::{
         cli::{output::valid_json, transport::*},
         limits::*,
     };
@@ -171,8 +171,8 @@ async fn one_catalog_page_including_empty_page_retains_opaque_cursor() {
 }
 #[tokio::test]
 async fn full_route_body_boundary_and_chunked_overflow_are_bounded() {
+    use cloudless_generated_package_backend::cli::transport::request;
     use std::sync::{Arc, atomic::AtomicBool};
-    use teamarness_generated_package_backend::cli::transport::request;
     for (budget, base) in [
         (266240, b"{\"result\":null}".as_slice()),
         (1052672, b"{\"schema\":{}}"),
@@ -181,7 +181,7 @@ async fn full_route_body_boundary_and_chunked_overflow_are_bounded() {
         let mut exact = base.to_vec();
         exact.resize(budget, b' ');
         let f = Fixture::new(vec![response(&exact)]).await;
-        let c = teamarness_generated_package_backend::client_store::ClientStore::for_home(
+        let c = cloudless_generated_package_backend::client_store::ClientStore::for_home(
             &f.home.path().canonicalize().unwrap(),
         )
         .unwrap()
@@ -196,7 +196,7 @@ async fn full_route_body_boundary_and_chunked_overflow_are_bounded() {
         raw.extend_from_slice(&exact);
         raw.extend_from_slice(b"\r\n0\r\n\r\n");
         let f = Fixture::new(vec![raw]).await;
-        let c = teamarness_generated_package_backend::client_store::ClientStore::for_home(
+        let c = cloudless_generated_package_backend::client_store::ClientStore::for_home(
             &f.home.path().canonicalize().unwrap(),
         )
         .unwrap()
@@ -219,7 +219,7 @@ async fn full_route_body_boundary_and_chunked_overflow_are_bounded() {
 }
 #[test]
 fn result_value_budget_is_separate_from_envelope_allowance() {
-    use teamarness_generated_package_backend::cli::output::result_envelope;
+    use cloudless_generated_package_backend::cli::output::result_envelope;
     let exact = format!("{{\"result\":\"{}\"}}", "x".repeat(262142));
     assert!(result_envelope(exact.as_bytes()));
     let overflow = format!("{{\"result\":\"{}\"}}", "x".repeat(262143));
@@ -227,7 +227,7 @@ fn result_value_budget_is_separate_from_envelope_allowance() {
 }
 #[test]
 fn malformed_duplicate_envelopes_are_not_authoritative() {
-    use teamarness_generated_package_backend::cli::output::valid_json;
+    use cloudless_generated_package_backend::cli::output::valid_json;
     assert!(!valid_json(br#"{"error":null,"error":{"retryable":true}}"#));
     assert!(!valid_json(br#"{"result":{"a":1,"\u0061":2}}"#));
     assert!(valid_json(
@@ -246,7 +246,7 @@ fn fixture_executable() -> std::path::PathBuf {
                 "build",
                 "--locked",
                 "-p",
-                "teamarness-generated-package-backend",
+                "cloudless-generated-package-backend",
                 "--example",
                 "cli-fixture",
             ])
@@ -270,28 +270,28 @@ async fn hostile_proxy_environment_cannot_redirect_credentials_and_fixture_requi
     let executable = fixture_executable();
     let absent = std::process::Command::new(&executable)
         .arg("workspaces")
-        .env_remove("TEAMARNESS_FIXTURE_HOME")
+        .env_remove("CLOUDLESS_FIXTURE_HOME")
         .output()
         .unwrap();
     assert_eq!(absent.status.code(), Some(2));
     assert!(absent.stdout.is_empty());
     // An absent injected home is unreadable for store commands but irrelevant to offline skill text.
-    let missing = std::env::temp_dir().join("teamarness-missing-fixture-home-never-created");
+    let missing = std::env::temp_dir().join("cloudless-missing-fixture-home-never-created");
     assert!(!missing.exists());
     let store = std::process::Command::new(&executable)
         .arg("workspaces")
-        .env("TEAMARNESS_FIXTURE_HOME", &missing)
+        .env("CLOUDLESS_FIXTURE_HOME", &missing)
         .output()
         .unwrap();
     assert_eq!(store.status.code(), Some(2));
     let skill = std::process::Command::new(&executable)
         .arg("--skill")
-        .env("TEAMARNESS_FIXTURE_HOME", &missing)
+        .env("CLOUDLESS_FIXTURE_HOME", &missing)
         .output()
         .unwrap();
     assert_eq!(skill.status.code(), Some(0));
     assert!(skill.stderr.is_empty());
-    assert!(skill.stdout.starts_with(b"---\nname: teamarness\n"));
+    assert!(skill.stdout.starts_with(b"---\nname: cloudless\n"));
     assert!(!missing.exists());
     let f = Fixture::new(vec![
         response(MANIFEST.as_bytes()),
@@ -301,7 +301,7 @@ async fn hostile_proxy_environment_cannot_redirect_credentials_and_fixture_requi
     let out = tokio::process::Command::new(&executable)
         .args(call())
         .env(
-            "TEAMARNESS_FIXTURE_HOME",
+            "CLOUDLESS_FIXTURE_HOME",
             f.home.path().canonicalize().unwrap(),
         )
         .env("HTTP_PROXY", "http://127.0.0.1:1")
@@ -319,7 +319,7 @@ async fn hostile_proxy_environment_cannot_redirect_credentials_and_fixture_requi
 }
 #[tokio::test]
 async fn sigint_during_possible_call_is_130_uncertain_and_closes_without_replay() {
-    use teamarness_generated_package_backend::client_store::ClientStore;
+    use cloudless_generated_package_backend::client_store::ClientStore;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let executable = fixture_executable();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -365,7 +365,7 @@ async fn sigint_during_possible_call_is_130_uncertain_and_closes_without_replay(
     let child = tokio::process::Command::new(&executable)
         .args(call())
         .env(
-            "TEAMARNESS_FIXTURE_HOME",
+            "CLOUDLESS_FIXTURE_HOME",
             home.path().canonicalize().unwrap(),
         )
         .stdout(std::process::Stdio::piped())
@@ -395,9 +395,7 @@ async fn sigint_during_possible_call_is_130_uncertain_and_closes_without_replay(
 }
 #[tokio::test]
 async fn real_header_byte_and_field_boundaries_are_accepted_and_overflow_refuses() {
-    use teamarness_generated_package_backend::{
-        cli::transport::request, client_store::ClientStore,
-    };
+    use cloudless_generated_package_backend::{cli::transport::request, client_store::ClientStore};
     let prefix = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n";
     let exact = format!(
         "{prefix}X-Pad: {}\r\n\r\n{{}}",
@@ -461,7 +459,7 @@ async fn schema_and_guide_use_live_generic_routes_with_unchanged_wrappers() {
             "--major",
             "7",
         ];
-        let prepared = teamarness_generated_package_backend::cli::args::parse(
+        let prepared = cloudless_generated_package_backend::cli::args::parse(
             &words.map(String::from),
             &mut &b""[..],
         )

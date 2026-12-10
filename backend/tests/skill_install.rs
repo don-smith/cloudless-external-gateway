@@ -1,22 +1,22 @@
-use std::fs;
-use teamarness_generated_package_backend::{
+use cloudless_generated_package_backend::{
     managed_install::{Admitted, ManagedInstaller},
     skill_install::SkillInstaller,
 };
+use std::fs;
 #[test]
 fn skill_is_portable_secret_free_and_uses_one_literal_absolute_command() {
     let home = private_temp();
     let home = home.path().canonicalize().unwrap();
     let selected = home.join("agent's skills with spaces");
     private_dir(&selected).unwrap();
-    let command = home.join(".local/bin/tmx");
+    let command = home.join(".local/bin/cdls");
     let managed = ManagedInstaller::for_home(&home).unwrap();
     let installer = SkillInstaller::new(&managed);
     let admission = Admitted::new("installation-a", "1.0.0", &"a".repeat(64)).unwrap();
     let plan = installer.preview(&selected, admission).unwrap();
-    assert!(!selected.join("teamarness").exists());
+    assert!(!selected.join("cloudless").exists());
     installer.apply(&plan).unwrap();
-    let skill = fs::read_to_string(selected.join("teamarness/SKILL.md")).unwrap();
+    let skill = fs::read_to_string(selected.join("cloudless/SKILL.md")).unwrap();
     assert!(skill.contains(&format!("'{}' workspaces", command.display())));
     for required in [
         "nextCursor",
@@ -41,7 +41,7 @@ fn skill_is_portable_secret_free_and_uses_one_literal_absolute_command() {
         assert!(!skill.contains(forbidden), "{forbidden}");
     }
     let before = skill.into_bytes();
-    fs::write(selected.join("teamarness/SKILL.md"), b"user edit").unwrap();
+    fs::write(selected.join("cloudless/SKILL.md"), b"user edit").unwrap();
     assert!(
         installer
             .preview(
@@ -52,24 +52,24 @@ fn skill_is_portable_secret_free_and_uses_one_literal_absolute_command() {
     );
     assert_ne!(
         before,
-        fs::read(selected.join("teamarness/SKILL.md")).unwrap()
+        fs::read(selected.join("cloudless/SKILL.md")).unwrap()
     );
 }
 
+use cloudless_generated_package_backend::managed_install::{
+    Approval, Boundary, InstallError, InstallFault, Recovery,
+};
 use sha2::{Digest, Sha256};
 use std::{
     os::unix::fs::{PermissionsExt, symlink},
     path::{Path, PathBuf},
     sync::Arc,
 };
-use teamarness_generated_package_backend::managed_install::{
-    Approval, Boundary, InstallError, InstallFault, Recovery,
-};
 fn admission() -> Admitted {
     Admitted::new("installation-a", "1.1.0", &"b".repeat(64)).unwrap()
 }
 fn state(home: &Path) -> PathBuf {
-    home.join(".local/share/teamarness/external-gateway/managed")
+    home.join(".local/share/cloudless/external-gateway/managed")
 }
 fn setup() -> (tempfile::TempDir, PathBuf, PathBuf) {
     let t = private_temp();
@@ -85,9 +85,9 @@ fn install(home: &Path, selected: &Path) {
     i.apply(&p).unwrap();
 }
 fn previous_skill(selected: &Path) {
-    let d = selected.join("teamarness");
+    let d = selected.join("cloudless");
     fs::write(d.join("SKILL.md"), b"previous recognized portable skill").unwrap();
-    let receipt = d.join(".teamarness-receipt.json");
+    let receipt = d.join(".cloudless-receipt.json");
     let mut v: serde_json::Value = serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
     v["installedDigest"] = Sha256::digest(b"previous recognized portable skill")
         .iter()
@@ -99,7 +99,7 @@ fn previous_skill(selected: &Path) {
 }
 #[test]
 fn offline_render_is_byte_identical_to_installed_skill_for_the_same_command() {
-    use teamarness_generated_package_backend::skill_install::render;
+    use cloudless_generated_package_backend::skill_install::render;
     let (_t, base, _) = setup();
     let home = base.join("it's a home");
     private_dir(&home).unwrap();
@@ -110,11 +110,11 @@ fn offline_render_is_byte_identical_to_installed_skill_for_the_same_command() {
     let rendered = render(&managed.command_path()).unwrap();
     assert_eq!(
         rendered.as_bytes(),
-        fs::read(selected.join("teamarness/SKILL.md")).unwrap()
+        fs::read(selected.join("cloudless/SKILL.md")).unwrap()
     );
     assert!(!rendered.contains("{{"));
-    assert!(render(Path::new("relative/tmx")).is_err());
-    assert!(render(Path::new("/control\n/tmx")).is_err());
+    assert!(render(Path::new("relative/cdls")).is_err());
+    assert!(render(Path::new("/control\n/cdls")).is_err());
 }
 #[test]
 fn command_with_spaces_and_literal_apostrophes_is_a_single_executable_word() {
@@ -124,20 +124,20 @@ fn command_with_spaces_and_literal_apostrophes_is_a_single_executable_word() {
     let selected = base.join("agent's space");
     private_dir(&selected).unwrap();
     install(&home, &selected);
-    let content = fs::read_to_string(selected.join("teamarness/SKILL.md")).unwrap();
+    let content = fs::read_to_string(selected.join("cloudless/SKILL.md")).unwrap();
     let expected = format!(
-        "'{}'\\''s space/.local/bin/tmx'",
+        "'{}'\\''s space/.local/bin/cdls'",
         base.join("my home").display()
     );
     assert!(content.contains(&expected), "{expected}");
     fs::create_dir_all(home.join(".local/bin")).unwrap();
     fs::write(
-        home.join(".local/bin/tmx"),
+        home.join(".local/bin/cdls"),
         b"#!/bin/sh\nprintf '%s' \"$1\"",
     )
     .unwrap();
     fs::set_permissions(
-        home.join(".local/bin/tmx"),
+        home.join(".local/bin/cdls"),
         fs::Permissions::from_mode(0o755),
     )
     .unwrap();
@@ -167,9 +167,9 @@ fn unrelated_modified_unsafe_and_future_skill_state_is_preserved() {
     ] {
         let (_t, h, selected) = setup();
         install(&h, &selected);
-        let dest = selected.join("teamarness");
+        let dest = selected.join("cloudless");
         let skill = dest.join("SKILL.md");
-        let receipt = dest.join(".teamarness-receipt.json");
+        let receipt = dest.join(".cloudless-receipt.json");
         match kind {
             "modified" => fs::write(&skill, b"Person authored edits").unwrap(),
             "unrelated-file" => fs::write(dest.join("keep.txt"), b"keep").unwrap(),
@@ -228,16 +228,16 @@ fn replaced_selected_folder_or_destination_requires_new_preview() {
                 private_dir(&selected).unwrap();
             } else if existing {
                 fs::rename(
-                    selected.join("teamarness"),
-                    selected.join("previous-teamarness"),
+                    selected.join("cloudless"),
+                    selected.join("previous-cloudless"),
                 )
                 .unwrap();
-                private_dir(selected.join("teamarness")).unwrap();
+                private_dir(selected.join("cloudless")).unwrap();
             } else {
-                private_dir(selected.join("teamarness")).unwrap();
+                private_dir(selected.join("cloudless")).unwrap();
             }
             assert!(i.apply(&plan).is_err());
-            assert!(!selected.join("teamarness/SKILL.md").exists());
+            assert!(!selected.join("cloudless/SKILL.md").exists());
         }
     }
 }
@@ -295,8 +295,8 @@ fn new_directory_and_recognized_update_recover_each_publication_boundary() {
             ));
             let p = i.preview(&selected, admission()).unwrap();
             i.apply(&p).unwrap();
-            let content = fs::read_to_string(selected.join("teamarness/SKILL.md")).unwrap();
-            assert!(content.contains("# Teamarness CLI"), "{boundary:?}");
+            let content = fs::read_to_string(selected.join("cloudless/SKILL.md")).unwrap();
+            assert!(content.contains("# Cloudless CLI"), "{boundary:?}");
             assert!(!state(&h).join("skill.journal").exists());
         }
     }
@@ -321,12 +321,12 @@ fn command_success_skill_failure_is_truthful_and_never_authorizes_access() {
     let error = SkillInstaller::new(&faulted).apply(&p).unwrap_err();
     assert_eq!(error.code(), "external_gateway.output_storage_failed");
     assert_eq!(
-        fs::read(h.join(".local/bin/tmx")).unwrap(),
+        fs::read(h.join(".local/bin/cdls")).unwrap(),
         b"native candidate"
     );
-    assert!(!selected.join("teamarness").exists());
+    assert!(!selected.join("cloudless").exists());
     assert!(
-        teamarness_generated_package_backend::client_store::ClientStore::for_home(&h)
+        cloudless_generated_package_backend::client_store::ClientStore::for_home(&h)
             .unwrap()
             .connections()
             .unwrap()
@@ -347,14 +347,14 @@ fn exact_selected_output_only_no_folder_registry_or_search() {
     private_dir(&other).unwrap();
     fs::write(other.join("SKILL.md"), b"unrelated secret-sentinel").unwrap();
     install(&h, &selected);
-    let before = fs::read(selected.join("teamarness/SKILL.md")).unwrap();
+    let before = fs::read(selected.join("cloudless/SKILL.md")).unwrap();
     let m = ManagedInstaller::for_home(&h).unwrap();
     let i = SkillInstaller::new(&m);
     let p = i.preview(&selected, admission()).unwrap();
     assert!(p.unchanged());
     i.apply(&p).unwrap();
     assert_eq!(
-        fs::read(selected.join("teamarness/SKILL.md")).unwrap(),
+        fs::read(selected.join("cloudless/SKILL.md")).unwrap(),
         before
     );
     assert_eq!(
@@ -405,7 +405,7 @@ fn non_utf8_and_noncanonical_selections_are_refused_without_writes() {
         assert!(i.preview(Path::new(&path), admission()).is_err(), "{path}");
     }
     assert!(!h.join(".local").exists());
-    assert!(!selected.join("teamarness").exists());
+    assert!(!selected.join("cloudless").exists());
 }
 
 struct Crash(Boundary);
@@ -481,7 +481,7 @@ fn actual_process_death_during_skill_update_is_recoverable_without_adopting_temp
             let mut orphans = vec![];
             if !existing
                 && recovered == Recovery::NothingPending
-                && !selected.join("teamarness").exists()
+                && !selected.join("cloudless").exists()
             {
                 for entry in fs::read_dir(&selected).unwrap() {
                     let entry = entry.unwrap();
@@ -489,7 +489,7 @@ fn actual_process_death_during_skill_update_is_recoverable_without_adopting_temp
                         .file_name()
                         .to_str()
                         .unwrap()
-                        .starts_with(".teamarness-")
+                        .starts_with(".cloudless-")
                     {
                         fs::write(
                             entry.path().join("unrelated-orphan-marker"),
@@ -513,9 +513,9 @@ fn actual_process_death_during_skill_update_is_recoverable_without_adopting_temp
                 );
             }
             assert!(
-                fs::read_to_string(selected.join("teamarness/SKILL.md"))
+                fs::read_to_string(selected.join("cloudless/SKILL.md"))
                     .unwrap()
-                    .contains("# Teamarness CLI")
+                    .contains("# Cloudless CLI")
             );
         }
     }
@@ -581,7 +581,7 @@ fn unrelated_reserved_temp_is_not_deleted_by_a_recognized_skill_update() {
     let (_t, h, selected) = setup();
     install(&h, &selected);
     previous_skill(&selected);
-    let temp = selected.join("teamarness/.skill.tmp");
+    let temp = selected.join("cloudless/.skill.tmp");
     fs::write(&temp, b"Person's unrelated bytes").unwrap();
     fs::set_permissions(&temp, fs::Permissions::from_mode(0o600)).unwrap();
     let m = ManagedInstaller::for_home(&h).unwrap();
@@ -610,13 +610,13 @@ fn edit_during_receipt_publication_is_preserved_and_never_reported_installed() {
     let p = SkillInstaller::new(&m)
         .preview(&selected, admission())
         .unwrap();
-    let faulted = m.with_fault(Arc::new(Edit(selected.join("teamarness/SKILL.md"))));
+    let faulted = m.with_fault(Arc::new(Edit(selected.join("cloudless/SKILL.md"))));
     assert_eq!(
         SkillInstaller::new(&faulted).apply(&p),
         Err(InstallError::Collision)
     );
     assert_eq!(
-        fs::read(selected.join("teamarness/SKILL.md")).unwrap(),
+        fs::read(selected.join("cloudless/SKILL.md")).unwrap(),
         b"concurrent Person edit"
     );
 }

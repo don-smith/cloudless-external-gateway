@@ -1,6 +1,11 @@
 //! Real durable files, owned work, process death and OS faults across setup publication.
 #[path = "support/setup.rs"]
 mod support;
+use cloudless_generated_package_backend::{
+    config::{StorageFault, WriteStage},
+    policy::Change,
+    setup::{Effect, SetupFault, Transition},
+};
 use serde_json::json;
 use std::{
     sync::{
@@ -10,11 +15,6 @@ use std::{
     time::Duration,
 };
 use support::*;
-use teamarness_generated_package_backend::{
-    config::{StorageFault, WriteStage},
-    policy::Change,
-    setup::{Effect, SetupFault, Transition},
-};
 struct Cut {
     point: String,
     armed: AtomicBool,
@@ -234,14 +234,14 @@ async fn revoke_disable_all_or_new_generation_after_commit_never_publish_or_resu
                 s.policy.change(Change::DisableAll).await.unwrap();
             }
             _ => {
-                let (r, _) = teamarness_generated_package_backend::tokens::issue(
+                let (r, _) = cloudless_generated_package_backend::tokens::issue(
                     "Managed CLI",
                     m.generation + 1,
                     Some(&m.token_id),
-                    &teamarness_generated_package_backend::tokens::OsEntropy,
+                    &cloudless_generated_package_backend::tokens::OsEntropy,
                 )
                 .unwrap();
-                let a = teamarness_generated_package_backend::config::ManagedAssociation {
+                let a = cloudless_generated_package_backend::config::ManagedAssociation {
                     operation_id: "f".repeat(64),
                     generation: r.generation,
                     ..m.clone()
@@ -295,7 +295,7 @@ async fn cli_name_refresh_cannot_undo_rotation_and_client_lock_never_blocks_manu
     .await
     .unwrap();
     entered(&p).await;
-    let store = teamarness_generated_package_backend::client_store::ClientStore::for_home(
+    let store = cloudless_generated_package_backend::client_store::ClientStore::for_home(
         &f.home.path().canonicalize().unwrap(),
     )
     .unwrap();
@@ -354,22 +354,22 @@ async fn uncertain_disconnect_revoke_is_not_success_and_cleanup_pending_retry_ne
 }
 #[test]
 fn setup_process_child() {
-    let Some(data) = std::env::var_os("TMX_SETUP_TEST_DATA") else {
+    let Some(data) = std::env::var_os("CDLS_SETUP_TEST_DATA") else {
         return;
     };
-    let home = std::path::PathBuf::from(std::env::var_os("TMX_SETUP_TEST_HOME").unwrap());
+    let home = std::path::PathBuf::from(std::env::var_os("CDLS_SETUP_TEST_HOME").unwrap());
     let source = std::path::PathBuf::from(&data).join("source");
     let cut = Arc::new(Cut {
-        point: std::env::var("TMX_SETUP_TEST_POINT").unwrap(),
+        point: std::env::var("CDLS_SETUP_TEST_POINT").unwrap(),
         armed: AtomicBool::new(false),
         death: true,
     });
     let digest =
-        teamarness_generated_package_backend::catalog::digest(&std::fs::read(&source).unwrap());
-    let mut e = teamarness_generated_package_backend::setup::BackendEnvironment::injected(home)
+        cloudless_generated_package_backend::catalog::digest(&std::fs::read(&source).unwrap());
+    let mut e = cloudless_generated_package_backend::setup::BackendEnvironment::injected(home)
         .with_admitted_source(
             source,
-            teamarness_generated_package_backend::managed_install::Admitted::new(
+            cloudless_generated_package_backend::managed_install::Admitted::new(
                 &"b".repeat(64),
                 "1.0.0",
                 &digest,
@@ -387,17 +387,17 @@ fn setup_process_child() {
     }));
     let rt = tokio::runtime::Runtime::new().unwrap();
     rt.block_on(async {
-        let mut h = teamarness_package_sdk::testing::HarnessBuilder::new(
-            teamarness_generated_package_backend::router_with_environment(e).into_backend(),
+        let mut h = cloudless_package_sdk::testing::HarnessBuilder::new(
+            cloudless_generated_package_backend::router_with_environment(e).into_backend(),
         )
         .process_minor(1)
-        .package_identity("dev.teamarness.external-gateway")
+        .package_identity("team.cloudless.external-gateway")
         .data_directory(std::path::PathBuf::from(data))
         .installation(&"b".repeat(64), "Local")
-        .capability("teamarness.membership", membership_present())
+        .capability("cloudless.membership", membership_present())
         .capability_version(
-            "teamarness.package-ports",
-            teamarness_package_sdk::testing::ScriptedCapability::new(),
+            "cloudless.package-ports",
+            cloudless_package_sdk::testing::ScriptedCapability::new(),
             3,
             0,
         )
@@ -408,14 +408,14 @@ fn setup_process_child() {
             .await
             .unwrap();
         cut.armed.store(true, Ordering::SeqCst);
-        let intent = std::env::var("TMX_SETUP_TEST_INTENT").unwrap();
+        let intent = std::env::var("CDLS_SETUP_TEST_INTENT").unwrap();
         let status = apply(&mut h, &intent).await;
         panic!("cut did not execute: {}", status["phase"]);
     });
 }
 #[path = "membership_support/mod.rs"]
 mod membership_support;
-fn membership_present() -> teamarness_package_sdk::testing::ScriptedCapability {
+fn membership_present() -> cloudless_package_sdk::testing::ScriptedCapability {
     membership_support::present()
 }
 #[tokio::test]
@@ -445,10 +445,16 @@ async fn actual_process_death_at_every_setup_policy_connection_and_receipt_bound
             };
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "setup_process_child", "--nocapture"])
-                .env("TMX_SETUP_TEST_DATA", f.data.path().canonicalize().unwrap())
-                .env("TMX_SETUP_TEST_HOME", f.home.path().canonicalize().unwrap())
-                .env("TMX_SETUP_TEST_POINT", point)
-                .env("TMX_SETUP_TEST_INTENT", intent)
+                .env(
+                    "CDLS_SETUP_TEST_DATA",
+                    f.data.path().canonicalize().unwrap(),
+                )
+                .env(
+                    "CDLS_SETUP_TEST_HOME",
+                    f.home.path().canonicalize().unwrap(),
+                )
+                .env("CDLS_SETUP_TEST_POINT", point)
+                .env("CDLS_SETUP_TEST_INTENT", intent)
                 .output()
                 .unwrap();
             assert_eq!(
@@ -499,7 +505,7 @@ async fn actual_process_death_at_every_setup_policy_connection_and_receipt_bound
 
 #[tokio::test]
 async fn required_output_faults_leave_no_verifier_and_repair_only_recognized_bytes() {
-    use teamarness_generated_package_backend::managed_install::{Boundary, InstallFault};
+    use cloudless_generated_package_backend::managed_install::{Boundary, InstallFault};
     struct OutputCut {
         at: Boundary,
         once: AtomicBool,
@@ -590,7 +596,7 @@ async fn skill_failure_after_command_publication_and_user_edit_never_activate_ac
     .unwrap();
     entered(&p).await;
     std::fs::write(
-        folder.path().join("teamarness/SKILL.md"),
+        folder.path().join("cloudless/SKILL.md"),
         b"Person edit, do not overwrite",
     )
     .unwrap();
@@ -607,7 +613,7 @@ async fn skill_failure_after_command_publication_and_user_edit_never_activate_ac
             .is_err()
     );
     assert_eq!(
-        std::fs::read(folder.path().join("teamarness/SKILL.md")).unwrap(),
+        std::fs::read(folder.path().join("cloudless/SKILL.md")).unwrap(),
         b"Person edit, do not overwrite"
     );
     assert!(s.policy.status()["tokens"].as_array().unwrap().is_empty());
@@ -624,7 +630,7 @@ async fn future_or_invalid_journals_and_receipts_are_untouched_and_do_not_become
         let setup = f
             .home
             .path()
-            .join(".local/share/teamarness/external-gateway/setup");
+            .join(".local/share/cloudless/external-gateway/setup");
         let receipt = std::fs::read_dir(&setup)
             .unwrap()
             .map(|e| e.unwrap().path())
@@ -786,7 +792,7 @@ async fn every_private_journal_update_fault_requires_reconciliation_not_new_auth
                 let dir = f
                     .home
                     .path()
-                    .join(".local/share/teamarness/external-gateway/setup");
+                    .join(".local/share/cloudless/external-gateway/setup");
                 for entry in std::fs::read_dir(dir).unwrap() {
                     let p = entry.unwrap().path();
                     assert!(!std::fs::read_to_string(p).unwrap().contains(&c.bearer));
@@ -823,10 +829,16 @@ async fn origin_process_death_before_journal_retries_without_adopting_abandoned_
         let f = Fixture::new();
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "setup_process_child", "--nocapture"])
-            .env("TMX_SETUP_TEST_DATA", f.data.path().canonicalize().unwrap())
-            .env("TMX_SETUP_TEST_HOME", f.home.path().canonicalize().unwrap())
-            .env("TMX_SETUP_TEST_POINT", format!("origin:{point}"))
-            .env("TMX_SETUP_TEST_INTENT", "connect")
+            .env(
+                "CDLS_SETUP_TEST_DATA",
+                f.data.path().canonicalize().unwrap(),
+            )
+            .env(
+                "CDLS_SETUP_TEST_HOME",
+                f.home.path().canonicalize().unwrap(),
+            )
+            .env("CDLS_SETUP_TEST_POINT", format!("origin:{point}"))
+            .env("CDLS_SETUP_TEST_INTENT", "connect")
             .output()
             .unwrap();
         assert_eq!(
@@ -981,7 +993,7 @@ async fn explicit_denial_retry_after_transient_storage_failure_durably_clears_wa
                 failed["tokens"].as_array().unwrap().len(),
                 usize::from(!retry_all)
             );
-            let disk = teamarness_generated_package_backend::config::FileStore::open(
+            let disk = cloudless_generated_package_backend::config::FileStore::open(
                 &f.data.path().canonicalize().unwrap(),
             )
             .unwrap();

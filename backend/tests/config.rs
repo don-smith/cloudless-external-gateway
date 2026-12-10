@@ -1,9 +1,9 @@
 //! Verifies: TEAM.SYS.PKG-R05. Real files, descriptor-relative admission, atomic durability.
+use cloudless_generated_package_backend::config::{Config, FileStore, StorageFault, WriteStage};
 use std::{
     fs,
     os::unix::fs::{PermissionsExt, symlink},
 };
-use teamarness_generated_package_backend::config::{Config, FileStore, StorageFault, WriteStage};
 struct Fail(WriteStage);
 impl StorageFault for Fail {
     fn before(&self, stage: WriteStage) -> Result<(), std::io::Error> {
@@ -110,11 +110,11 @@ fn io_faults_are_reported_and_uncertain_rename_is_read_back() {
 
 #[test]
 fn exact_config_contract_tool_token_and_file_size_boundaries() {
-    use std::collections::BTreeMap;
-    use teamarness_generated_package_backend::{
+    use cloudless_generated_package_backend::{
         config::{ContractSelection, ToolSelection},
         tokens::{OsEntropy, issue},
     };
+    use std::collections::BTreeMap;
     let mut c = Config::default();
     for _ in 0..32 {
         c.tokens
@@ -311,18 +311,18 @@ fn unsafe_temp_paths_and_invalid_committed_state_are_preserved() {
 
 #[test]
 fn origin_failed_first_write_child() {
-    let Some(path) = std::env::var_os("TMX_ORIGIN_WRITE_TEST") else {
+    let Some(path) = std::env::var_os("CDLS_ORIGIN_WRITE_TEST") else {
         return;
     };
     let store = FileStore::open(std::path::Path::new(&path)).unwrap();
     let existing = store.read_origin().unwrap();
-    let result = store.setup_origin(&teamarness_generated_package_backend::tokens::OsEntropy);
+    let result = store.setup_origin(&cloudless_generated_package_backend::tokens::OsEntropy);
     if let Some(existing) = existing {
         assert_eq!(result.unwrap(), existing);
     } else {
         assert_eq!(
             result,
-            Err(teamarness_generated_package_backend::config::StorageError::Io)
+            Err(cloudless_generated_package_backend::config::StorageError::Io)
         );
     }
 }
@@ -340,7 +340,7 @@ fn origin_real_first_write_failure_then_restored_io_and_reopen_succeeds() {
         ])
         .arg(std::env::current_exe().unwrap())
         .args(["--exact", "origin_failed_first_write_child", "--nocapture"])
-        .env("TMX_ORIGIN_WRITE_TEST", &path)
+        .env("CDLS_ORIGIN_WRITE_TEST", &path)
         .output()
         .unwrap();
     assert!(
@@ -354,7 +354,7 @@ fn origin_real_first_write_failure_then_restored_io_and_reopen_succeeds() {
     );
     let store = FileStore::open(&path).unwrap();
     let origin = store
-        .setup_origin(&teamarness_generated_package_backend::tokens::OsEntropy)
+        .setup_origin(&cloudless_generated_package_backend::tokens::OsEntropy)
         .unwrap();
     assert_eq!(origin.len(), 64);
     assert_eq!(
@@ -370,7 +370,7 @@ fn origin_real_first_write_failure_then_restored_io_and_reopen_succeeds() {
         ])
         .arg(std::env::current_exe().unwrap())
         .args(["--exact", "origin_failed_first_write_child", "--nocapture"])
-        .env("TMX_ORIGIN_WRITE_TEST", &path)
+        .env("CDLS_ORIGIN_WRITE_TEST", &path)
         .output()
         .unwrap();
     assert!(
@@ -399,7 +399,7 @@ impl StorageFault for OriginFail {
 }
 #[test]
 fn origin_durability_faults_retry_without_replacing_published_identity() {
-    use teamarness_generated_package_backend::tokens::OsEntropy;
+    use cloudless_generated_package_backend::tokens::OsEntropy;
     for stage in [
         WriteStage::Write,
         WriteStage::FileSync,
@@ -438,7 +438,7 @@ fn origin_durability_faults_retry_without_replacing_published_identity() {
 
 #[test]
 fn origin_unknown_stages_and_invalid_existing_finals_are_never_reclaimed() {
-    use teamarness_generated_package_backend::tokens::{Entropy, EntropyError, OsEntropy};
+    use cloudless_generated_package_backend::tokens::{Entropy, EntropyError, OsEntropy};
     struct Fixed;
     impl Entropy for Fixed {
         fn fill(&self, b: &mut [u8]) -> Result<(), EntropyError> {
@@ -503,7 +503,7 @@ fn concurrent_origin_publication_is_no_replace_and_returns_one_identity() {
             let store = FileStore::open(&path).unwrap().with_fault(fault.clone());
             std::thread::spawn(move || {
                 store
-                    .setup_origin(&teamarness_generated_package_backend::tokens::OsEntropy)
+                    .setup_origin(&cloudless_generated_package_backend::tokens::OsEntropy)
                     .unwrap()
             })
         })
@@ -544,8 +544,8 @@ fn origin_unknown_final_arriving_at_publication_is_preserved_and_refused() {
         .unwrap()
         .with_fault(std::sync::Arc::new(Collision(final_path.clone())));
     assert_eq!(
-        store.setup_origin(&teamarness_generated_package_backend::tokens::OsEntropy),
-        Err(teamarness_generated_package_backend::config::StorageError::Invalid)
+        store.setup_origin(&cloudless_generated_package_backend::tokens::OsEntropy),
+        Err(cloudless_generated_package_backend::config::StorageError::Invalid)
     );
     assert_eq!(fs::read(final_path).unwrap(), b"unknown final");
     assert_eq!(fs::read_dir(path.join("config")).unwrap().count(), 1);

@@ -1,23 +1,23 @@
 # Headless onboarding
 
-This guide is for an operator who configures External Gateway on a Teamarness
+This guide is for an operator who configures External Gateway on a Cloudless
 node without the desktop Configuration page, for example a Linux server. On the
 desktop, the Configuration page performs the same steps in the same order. On a
 headless node, you send each Package request yourself.
 
-For the complete Linux sequence, from building the Package to testing `tmx`
+For the complete Linux sequence, from building the Package to testing `cdls`
 in each Workspace, see [Install External Gateway on a headless Linux Host](headless-install.md).
 This guide explains each request in that sequence.
 
 The sequence below is tested by `backend/tests/headless_onboarding.rs`. That
 test runs the real Backend in the SDK test harness with a private test home, a
-scripted Provider and an installed fixture copy of `tmx`. It is not evidence of
+scripted Provider and an installed fixture copy of `cdls`. It is not evidence of
 a real Host. On 2026-11-21 the sequence was also run through a real headless
 Host on Ubuntu 26.04 x86_64, in two Workspaces.
 
 ## Prerequisites
 
-- The Package `dev.teamarness.external-gateway` is registered and enabled in
+- The Package `team.cloudless.external-gateway` is registered and enabled in
   the Workspace.
 - The Package Backend is running for that Workspace.
 - You can send Package requests to it through the Host's operator command.
@@ -68,7 +68,7 @@ A plan expires after ten minutes. Then send `external-gateway.setup.status`
 with `{}` until `phase` is not `accepted`, `prepared`, `outputs` or `committed`.
 Expect `phase` `complete`, `command` `installed` and `access` `unchanged`.
 
-The command is installed at `~/.local/bin/tmx`. This step creates no
+The command is installed at `~/.local/bin/cdls`. This step creates no
 credential. It does not start the listener and does not select tools.
 
 ### 3. Start the listener
@@ -136,7 +136,7 @@ Send `external-gateway.setup.apply` with its `planId`, and poll
 `access` `configured`.
 
 Connect creates one managed credential and stores it in the private client
-store under `~/.local/share/teamarness/external-gateway/`. No response contains
+store under `~/.local/share/cloudless/external-gateway/`. No response contains
 the credential. Do not copy it from the store.
 
 ## Verify
@@ -156,8 +156,8 @@ Send `external-gateway.setup.inspect` with `{}`. Expect:
 Then run the CLI as the same OS user:
 
 ```sh
-~/.local/bin/tmx workspaces
-~/.local/bin/tmx --workspace <workspace-id> status
+~/.local/bin/cdls workspaces
+~/.local/bin/cdls --workspace <workspace-id> status
 ```
 
 `workspaces` lists the Workspace ID, name and port. `status` prints JSON with
@@ -165,7 +165,7 @@ Then run the CLI as the same OS user:
 0. Then make one call to a selected tool:
 
 ```sh
-~/.local/bin/tmx --workspace <workspace-id> call <contract> <port> --major <major> --json '{}'
+~/.local/bin/cdls --workspace <workspace-id> call <contract> <port> --major <major> --json '{}'
 ```
 
 A tool that you did not select fails with `external_gateway.forbidden` and exit
@@ -179,7 +179,7 @@ To replace the credential, preview, apply and poll `rotate`:
 {"intent":"rotate"}
 ```
 
-The old credential stops working immediately. `tmx` uses the new one with no
+The old credential stops working immediately. `cdls` uses the new one with no
 other change.
 
 To remove access for this Workspace, preview, apply and poll `disconnect`:
@@ -189,9 +189,9 @@ To remove access for this Workspace, preview, apply and poll `disconnect`:
 ```
 
 Expect `access` `revoked`. `setup.inspect` then reports `connection.state`
-`not-connected` and `connection.authority` `disconnected`. `tmx --workspace
+`not-connected` and `connection.authority` `disconnected`. `cdls --workspace
 <workspace-id> status` fails with `cli.workspace_not_configured` and exit 2.
-Disconnect leaves `~/.local/bin/tmx` and any skill in place. To connect again,
+Disconnect leaves `~/.local/bin/cdls` and any skill in place. To connect again,
 use `connect`.
 
 Use `repair` only when `setup.inspect` reports `connection.state`
@@ -221,9 +221,9 @@ the installed command and write it to the external agent's skill folder:
 ```sh
 (
   umask 077
-  dir="$HOME/<agent skill folder>/teamarness"
+  dir="$HOME/<agent skill folder>/cloudless"
   mkdir -p "$dir" &&
-    ~/.local/bin/tmx --skill > "$dir/SKILL.md.tmp" &&
+    ~/.local/bin/cdls --skill > "$dir/SKILL.md.tmp" &&
     mv "$dir/SKILL.md.tmp" "$dir/SKILL.md"
 )
 ```
@@ -235,10 +235,10 @@ does not expand.
 The subshell's `umask 077` makes new folders and the new file owner-only,
 without changing your shell's umask. Existing folders keep their modes. Each
 step runs only if the previous step succeeded, and the skill is written to
-`SKILL.md.tmp` first. If `tmx --skill` fails, the command stops and leaves any
+`SKILL.md.tmp` first. If `cdls --skill` fails, the command stops and leaves any
 existing `SKILL.md` unchanged; delete `SKILL.md.tmp` and run the command again.
 The skill contains no credential. Rerun the command after a CLI update. See
-[Manual skill installation with `tmx --skill`](cli.md#manual-skill-installation-with-tmx---skill).
+[Manual skill installation with `cdls --skill`](cli.md#manual-skill-installation-with-cdls---skill).
 
 ## Common errors
 
@@ -255,16 +255,16 @@ The skill contains no credential. Rerun the command after a CLI update. See
 | `external_gateway.connection_origin_conflict` | Another Installation or profile owns this Workspace's local connection. | Disconnect from the original profile. See [CLI usage and client custody](cli.md#credential-custody). |
 | `external_gateway.output_collision` | A file at the command path is not a recognized install. | Inspect and remove or move the file yourself, then preview again. |
 | `external_gateway.output_consent_required` | The command needs an explicit update. | Preview and apply `install-cli`. |
-| `external_gateway.output_unsafe` | A directory on the output path, or on the path of the Backend executable that setup copies, is unsafe: it is group- or world-writable, or it is owned by another user. The output path runs through the home directory and its ancestors, `~/.local`, `~/.local/bin`, `~/.local/share`, `~/.local/share/teamarness` and `~/.local/share/teamarness/external-gateway`. The source path is the running Backend executable inside the Package Directory that the Host registered, and every directory from `/` down to that executable is checked, for example `~/.local/lib` and `~/.local/lib/teamarness-packages` when you stage the Package there. A symbolic link anywhere on either path is also refused. Only `root`-owned ancestors of the home directory, or of the directory that holds the executable, may be owned by another user, and a `root`-owned ancestor with the sticky bit, such as `/tmp`, may be writable by others. The home directory and every directory under it that setup uses must be owned by you. The executable itself must not be group- or world-writable. A group-writable directory is common when it was created under Ubuntu's default `0002` umask. `setup.inspect` reports this code in `cli.issue`, with `cli.state` `blocked`. `setup.preview` fails with it for `install-cli`, and for `connect`, `rotate`, `repair` and `install-skill` when the directory became unsafe after the Backend activated. `disconnect` does not preview the command: it fails with `external_gateway.client_store_invalid` instead, or succeeds when only `~/.local/bin` is unsafe. If a directory on the setup state path was already unsafe when the Backend activated, credential intents fail with `external_gateway.setup_state_invalid` instead; see that row. | Fix the ownership and modes of each such directory. A directory under the home that another user owns must be returned to you, for example with `sudo chown <you> <dir>`. Run `chmod go-w <dir>` on the home directory, `~/.local`, `~/.local/bin` and `~/.local/share`, and on each directory above the Backend executable in the registered Package Directory, for example `~/.local/lib`. A directory created under Ubuntu's default `0002` umask, for example by `mkdir -p`, is group-writable. Do not change files inside the Package Directory: the Host verifies their bytes and declared modes. Run `chmod 700 <dir>` on `~/.local/share/teamarness`, `~/.local/share/teamarness/external-gateway` and, if they exist, its `managed` and `setup` folders, which must have mode exactly `0700`. Then reload the Package through the Host with `packages reload --package dev.teamarness.external-gateway`; see [Send requests through the Host](#send-requests-through-the-host). Then inspect and preview again. |
-| `external_gateway.client_store_invalid` | The private client store under `~/.local/share/teamarness/external-gateway/` is unsafe or unreadable. For example, the home directory, `~/.local` or `~/.local/share` is not owned by you or is group- or world-writable, or `~/.local/share/teamarness` or `~/.local/share/teamarness/external-gateway` is not owned by you or does not have mode exactly `0700`. `setup.inspect` reports it as `connection.issue`. | Fix the ownership and modes as for `output_unsafe`. Then reload the Package through the Host with `packages reload --package dev.teamarness.external-gateway`; see [Send requests through the Host](#send-requests-through-the-host). Then inspect and preview again. |
-| `external_gateway.setup_state_invalid` | When the Backend activated, it had no unfinished operation loaded and could not read or recover its setup state under `~/.local/share/teamarness/external-gateway/setup`. There are two causes. A directory on that path was unsafe: the home directory or one of its ancestors, `~/.local`, `~/.local/share`, `~/.local/share/teamarness`, `~/.local/share/teamarness/external-gateway` or `setup`, which must have mode exactly `0700`. Or a state file in `setup` is not valid. Until the Package is reloaded, every `setup.preview` except `install-cli` fails with this code. After you fix an unsafe directory, `setup.inspect` can report `recovery.state` `none`, but the refusal stays until the reload. When a state file is not valid, `setup.inspect` reports `recovery.state` `invalid`, and a reload fails the same way. | For an unsafe directory, fix the ownership and modes as for `output_unsafe`. Then reload the Package through the Host with `packages reload --package dev.teamarness.external-gateway`; see [Send requests through the Host](#send-requests-through-the-host). Then inspect and preview again. For a state file that is not valid, do not edit, move or delete it. Only `install-cli` remains available. Report the problem with the `setup.inspect` output. |
+| `external_gateway.output_unsafe` | A directory on the output path, or on the path of the Backend executable that setup copies, is unsafe: it is group- or world-writable, or it is owned by another user. The output path runs through the home directory and its ancestors, `~/.local`, `~/.local/bin`, `~/.local/share`, `~/.local/share/cloudless` and `~/.local/share/cloudless/external-gateway`. The source path is the running Backend executable inside the Package Directory that the Host registered, and every directory from `/` down to that executable is checked, for example `~/.local/lib` and `~/.local/lib/cloudless-packages` when you stage the Package there. A symbolic link anywhere on either path is also refused. Only `root`-owned ancestors of the home directory, or of the directory that holds the executable, may be owned by another user, and a `root`-owned ancestor with the sticky bit, such as `/tmp`, may be writable by others. The home directory and every directory under it that setup uses must be owned by you. The executable itself must not be group- or world-writable. A group-writable directory is common when it was created under Ubuntu's default `0002` umask. `setup.inspect` reports this code in `cli.issue`, with `cli.state` `blocked`. `setup.preview` fails with it for `install-cli`, and for `connect`, `rotate`, `repair` and `install-skill` when the directory became unsafe after the Backend activated. `disconnect` does not preview the command: it fails with `external_gateway.client_store_invalid` instead, or succeeds when only `~/.local/bin` is unsafe. If a directory on the setup state path was already unsafe when the Backend activated, credential intents fail with `external_gateway.setup_state_invalid` instead; see that row. | Fix the ownership and modes of each such directory. A directory under the home that another user owns must be returned to you, for example with `sudo chown <you> <dir>`. Run `chmod go-w <dir>` on the home directory, `~/.local`, `~/.local/bin` and `~/.local/share`, and on each directory above the Backend executable in the registered Package Directory, for example `~/.local/lib`. A directory created under Ubuntu's default `0002` umask, for example by `mkdir -p`, is group-writable. Do not change files inside the Package Directory: the Host verifies their bytes and declared modes. Run `chmod 700 <dir>` on `~/.local/share/cloudless`, `~/.local/share/cloudless/external-gateway` and, if they exist, its `managed` and `setup` folders, which must have mode exactly `0700`. Then reload the Package through the Host with `packages reload --package team.cloudless.external-gateway`; see [Send requests through the Host](#send-requests-through-the-host). Then inspect and preview again. |
+| `external_gateway.client_store_invalid` | The private client store under `~/.local/share/cloudless/external-gateway/` is unsafe or unreadable. For example, the home directory, `~/.local` or `~/.local/share` is not owned by you or is group- or world-writable, or `~/.local/share/cloudless` or `~/.local/share/cloudless/external-gateway` is not owned by you or does not have mode exactly `0700`. `setup.inspect` reports it as `connection.issue`. | Fix the ownership and modes as for `output_unsafe`. Then reload the Package through the Host with `packages reload --package team.cloudless.external-gateway`; see [Send requests through the Host](#send-requests-through-the-host). Then inspect and preview again. |
+| `external_gateway.setup_state_invalid` | When the Backend activated, it had no unfinished operation loaded and could not read or recover its setup state under `~/.local/share/cloudless/external-gateway/setup`. There are two causes. A directory on that path was unsafe: the home directory or one of its ancestors, `~/.local`, `~/.local/share`, `~/.local/share/cloudless`, `~/.local/share/cloudless/external-gateway` or `setup`, which must have mode exactly `0700`. Or a state file in `setup` is not valid. Until the Package is reloaded, every `setup.preview` except `install-cli` fails with this code. After you fix an unsafe directory, `setup.inspect` can report `recovery.state` `none`, but the refusal stays until the reload. When a state file is not valid, `setup.inspect` reports `recovery.state` `invalid`, and a reload fails the same way. | For an unsafe directory, fix the ownership and modes as for `output_unsafe`. Then reload the Package through the Host with `packages reload --package team.cloudless.external-gateway`; see [Send requests through the Host](#send-requests-through-the-host). Then inspect and preview again. For a state file that is not valid, do not edit, move or delete it. Only `install-cli` remains available. Report the problem with the `setup.inspect` output. |
 | `external_gateway.home_unavailable` | The Backend could not resolve its OS user's home. The Backend does not activate. | See [Prerequisites](#prerequisites). |
-| `external_gateway.reload_required` | The Backend's admitted bytes changed. | Reload the Package through the Host with `packages reload --package dev.teamarness.external-gateway`, then preview again. |
-| `external_gateway.forbidden` | `tmx call` to a tool that is not selected. | Select the tool with `tool.set`. |
+| `external_gateway.reload_required` | The Backend's admitted bytes changed. | Reload the Package through the Host with `packages reload --package team.cloudless.external-gateway`, then preview again. |
+| `external_gateway.forbidden` | `cdls call` to a tool that is not selected. | Select the tool with `tool.set`. |
 | `external_gateway.unauthorized` | The credential was revoked or rotated elsewhere. | Inspect, then use `rotate` or `connect`. |
 | `cli.workspace_not_configured` | No local connection exists for that Workspace. | Connect the Workspace. |
-| `cli.home_unavailable` | `tmx` could not resolve the current OS user's home through the OS account database (`getent passwd <effective-uid>` on Linux). `tmx` never reads `HOME`. | Make the account resolvable, then run the command again. |
-| `cli.workspace_required` | `tmx` was run without `--workspace`. | Add `--workspace <workspace-id>`. |
+| `cli.home_unavailable` | `cdls` could not resolve the current OS user's home through the OS account database (`getent passwd <effective-uid>` on Linux). `cdls` never reads `HOME`. | Make the account resolvable, then run the command again. |
+| `cli.workspace_required` | `cdls` was run without `--workspace`. | Add `--workspace <workspace-id>`. |
 | `cli.command_outcome_unknown` | A call was sent, but no complete response arrived. | Do not retry. Check the result through the Provider. |
 
 A setup failure that leaves `phase` `repair-required` in `setup.status` also
@@ -278,10 +278,10 @@ to the Host executable and `DATA` to its data directory, as in the Host's
 headless operator guide:
 
 ```sh
-"$APP" --data-dir "$DATA" package operations --workspace <workspace-id> --package dev.teamarness.external-gateway
-"$APP" --data-dir "$DATA" package schema --workspace <workspace-id> --package dev.teamarness.external-gateway --operation external-gateway.setup.preview
-"$APP" --data-dir "$DATA" package request --workspace <workspace-id> --package dev.teamarness.external-gateway --operation external-gateway.setup.preview --contract-digest <digest> --input -
-"$APP" --data-dir "$DATA" packages reload --package dev.teamarness.external-gateway
+"$APP" --data-dir "$DATA" package operations --workspace <workspace-id> --package team.cloudless.external-gateway
+"$APP" --data-dir "$DATA" package schema --workspace <workspace-id> --package team.cloudless.external-gateway --operation external-gateway.setup.preview
+"$APP" --data-dir "$DATA" package request --workspace <workspace-id> --package team.cloudless.external-gateway --operation external-gateway.setup.preview --contract-digest <digest> --input -
+"$APP" --data-dir "$DATA" packages reload --package team.cloudless.external-gateway
 ```
 
 Each request body in this guide goes on stdin with `--input -`, or in a private
@@ -290,13 +290,13 @@ admitted contract digest that `package operations` or `package schema` reports.
 Discover it again after every reload. `packages reload` applies to the whole
 Installation, so it reloads every Workspace's Instance of this Package.
 
-Host setup writes `~/.config/teamarness-headless/helpers.sh`, which defines
+Host setup writes `~/.config/cloudless-headless/helpers.sh`, which defines
 `tm` (the operator command) and `tm_req WORKSPACE PACKAGE OPERATION`, which
 looks up the digest for you and reads the request body on stdin. For example:
 
 ```sh
-source ~/.config/teamarness-headless/helpers.sh
-echo '{}' | tm_req "$W" dev.teamarness.external-gateway external-gateway.setup.inspect
+source ~/.config/cloudless-headless/helpers.sh
+echo '{}' | tm_req "$W" team.cloudless.external-gateway external-gateway.setup.inspect
 ```
 
 The Host reports any failure after it dispatches a request as uncertain and
@@ -307,14 +307,14 @@ and do not replay the request.
 ## More than one Workspace
 
 One registration of this Package runs one Instance in each Workspace that
-enables it. `tmx` is installed once for the OS user, and later Workspaces see
+enables it. `cdls` is installed once for the OS user, and later Workspaces see
 it as `installed`. Everything else belongs to one Workspace:
 
 - the listener and its loopback port, which differ between Workspaces;
 - the tool selection, which starts empty in every Workspace; and
 - the connection and its managed credential.
 
-Repeat steps 3 to 5 in each Workspace. `tmx workspaces` lists each connected
+Repeat steps 3 to 5 in each Workspace. `cdls workspaces` lists each connected
 Workspace with its own port.
 
 Give external agents the Workspace ID, not the name, as `--workspace`. Names

@@ -2,12 +2,12 @@
 mod membership_support;
 #[path = "support/setup.rs"]
 mod support;
-use serde_json::json;
-use support::*;
-use teamarness_generated_package_backend::{
+use cloudless_generated_package_backend::{
     config::{Config, FileStore},
     policy::Change,
 };
+use serde_json::json;
+use support::*;
 #[tokio::test]
 async fn v1_golden_migrates_only_on_managed_commit_preserving_manual_policy() {
     let f = Fixture::new();
@@ -19,23 +19,23 @@ async fn v1_golden_migrates_only_on_managed_commit_preserving_manual_policy() {
         desired_enabled: true,
         ..Config::default()
     };
-    let (manual, bearer) = teamarness_generated_package_backend::tokens::issue(
+    let (manual, bearer) = cloudless_generated_package_backend::tokens::issue(
         "manual",
         7,
         None,
-        &teamarness_generated_package_backend::tokens::OsEntropy,
+        &cloudless_generated_package_backend::tokens::OsEntropy,
     )
     .unwrap();
     golden.tokens.push(manual);
     golden.contracts.insert(
         "dev.test.reads".into(),
-        teamarness_generated_package_backend::config::ContractSelection {
+        cloudless_generated_package_backend::config::ContractSelection {
             major: 1,
             provider: "dev.test.provider".into(),
             enabled: true,
             tools: std::collections::BTreeMap::from([(
                 "read.item".into(),
-                teamarness_generated_package_backend::config::ToolSelection {
+                cloudless_generated_package_backend::config::ToolSelection {
                     fingerprint: "a".repeat(64),
                 },
             )]),

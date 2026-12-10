@@ -1,17 +1,17 @@
 //! Unassembled fault/lifeline child. Never opens AppKit or an ordinary home.
+use cloudless_generated_package_backend::picker::REQUEST;
 use std::{
     io::Write,
     process::{Command, Stdio},
     time::Duration,
 };
-use teamarness_generated_package_backend::picker::REQUEST;
 fn main() {
     let exe = std::env::current_exe().unwrap();
     let root = exe.parent().unwrap();
     let mode = exe.file_name().unwrap().to_str().unwrap();
     if std::env::args().nth(1).as_deref() == Some("parent") {
         let mut child = Command::new(&exe)
-            .arg("--tmx-picker")
+            .arg("--cdls-picker")
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -29,8 +29,8 @@ fn main() {
             }
         }
     }
-    assert_eq!(std::env::args().nth(1).as_deref(), Some("--tmx-picker"));
-    teamarness_generated_package_backend::picker_helper::establish_lifeline().unwrap();
+    assert_eq!(std::env::args().nth(1).as_deref(), Some("--cdls-picker"));
+    cloudless_generated_package_backend::picker_helper::establish_lifeline().unwrap();
     std::fs::write(
         root.join(format!("{mode}.pid.tmp")),
         std::process::id().to_string(),

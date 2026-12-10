@@ -1,6 +1,7 @@
 //! One owned chooser child, then (only after selection) a mount-scoped selection lease.
 //! Fixture executable injection is an OS seam; production uses only admitted current bytes.
 use crate::{error, managed_install::Admitted, setup::SetupCoordinator};
+use cloudless_package_sdk::{BackendError, CancellationToken, EventSubscription, event_channel};
 use serde::Deserialize;
 use serde_json::json;
 use std::{
@@ -8,7 +9,6 @@ use std::{
     process::Stdio,
     sync::{Arc, Mutex},
 };
-use teamarness_package_sdk::{BackendError, CancellationToken, EventSubscription, event_channel};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
     process::Command,
@@ -188,7 +188,7 @@ impl Picker {
                 return Err(error("reload_required"));
             }
             Command::new(&source)
-                .arg("--tmx-picker")
+                .arg("--cdls-picker")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())

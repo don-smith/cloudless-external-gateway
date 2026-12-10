@@ -1,4 +1,4 @@
-use teamarness_generated_package_backend::client_store::{ClientStore, Connection};
+use cloudless_generated_package_backend::client_store::{ClientStore, Connection};
 #[test]
 fn durable_connection_and_local_summary_never_disclose_credentials() {
     let _spawns = no_concurrent_spawn();
@@ -29,14 +29,14 @@ pub fn connection(id: &str, name: &str) -> Connection {
         operation_id: "operation-a".into(),
     }
 }
+use cloudless_generated_package_backend::config::{StorageFault, WriteStage};
 use std::{
     fs,
     os::unix::fs::{PermissionsExt, symlink},
     sync::Arc,
 };
-use teamarness_generated_package_backend::config::{StorageFault, WriteStage};
 fn root(home: &std::path::Path) -> std::path::PathBuf {
-    home.join(".local/share/teamarness/external-gateway")
+    home.join(".local/share/cloudless/external-gateway")
 }
 fn record(home: &std::path::Path, id: &str) -> std::path::PathBuf {
     root(home).join(ClientStore::filename(id))

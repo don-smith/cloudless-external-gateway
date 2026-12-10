@@ -166,7 +166,7 @@ impl ClientStore {
         for (name, private) in [
             (".local", false),
             ("share", false),
-            ("teamarness", true),
+            ("cloudless", true),
             ("external-gateway", true),
         ] {
             if create {
@@ -193,7 +193,7 @@ impl ClientStore {
         if bytes.len() > MAX_RECORD_BYTES {
             return Err(StorageError::Capacity);
         }
-        let value = teamarness_package_contract::json::strict_json(&bytes)
+        let value = cloudless_package_contract::json::strict_json(&bytes)
             .map_err(|_| StorageError::Invalid)?;
         let c: Connection = serde_json::from_value(value).map_err(|_| StorageError::Invalid)?;
         c.validate()?;

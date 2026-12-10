@@ -1,12 +1,12 @@
 //! One activation-owned membership stream; roster authority is never inferred from event digests.
 use crate::{error, policy::Policy};
-use serde::Deserialize;
-use serde_json::json;
-use std::sync::Arc;
-use teamarness_package_sdk::{
+use cloudless_package_sdk::{
     BackendError, CapabilityClient, CapabilitySubscription, Initialization,
     capabilities::membership::{IDENTITY, Membership, MembershipSnapshot},
 };
+use serde::Deserialize;
+use serde_json::json;
+use std::sync::Arc;
 use tokio::{sync::Mutex, task::JoinHandle};
 
 pub struct Monitor {

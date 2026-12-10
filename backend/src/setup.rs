@@ -11,6 +11,7 @@ use crate::{
     skill_install::{SkillInstaller, SkillPlan},
     tokens::{self, TokenRecord},
 };
+use cloudless_package_sdk::{BackendError, Initialization};
 use rustix::fs::{self as sys};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -25,7 +26,6 @@ use std::{
     },
     time::Instant,
 };
-use teamarness_package_sdk::{BackendError, Initialization};
 use tokio::sync::watch;
 type Result<T> = std::result::Result<T, BackendError>;
 const TEN_MINUTES: u64 = 600;
@@ -433,7 +433,7 @@ impl SetupCoordinator {
     }
     fn state_path(&self) -> PathBuf {
         self.home
-            .join(".local/share/teamarness/external-gateway/setup")
+            .join(".local/share/cloudless/external-gateway/setup")
     }
     fn state(&self, create: bool) -> Result<Option<File>> {
         let pin = Pin::capture(&self.state_path()).map_err(output)?;
@@ -451,7 +451,7 @@ impl SetupCoordinator {
         let Some(bytes) = install::read_at(&dir, name, 0o600, MAX_JOURNAL).map_err(output)? else {
             return Ok(None);
         };
-        let value = teamarness_package_contract::json::strict_json(&bytes)
+        let value = cloudless_package_contract::json::strict_json(&bytes)
             .map_err(|_| error("setup_state_invalid"))?;
         serde_json::from_value(value)
             .map(Some)
@@ -553,7 +553,7 @@ impl SetupCoordinator {
         snapshot: Option<SetupSnapshot>,
         origin: Result<Option<String>>,
     ) -> Value {
-        let path = self.home.join(".local/bin/tmx");
+        let path = self.home.join(".local/bin/cdls");
         let cli = match self
             .installer()
             .and_then(|i| i.observe_command().map_err(command_output).map(|o| (i, o)))
@@ -807,7 +807,7 @@ impl SetupCoordinator {
         })
         .await
         .map_err(|_| error("setup_storage_failed"))??;
-        let result = json!({"planId":plan.id,"intent":plan.intent,"commandPath":self.home.join(".local/bin/tmx"),"skillPath":plan.skill.as_ref().map(|s|s.destination()),"credentialChange":plan.credential_change,"commandChange":plan.command.as_ref().map(|c|c.summary().map_err(command_output)).transpose()?,"skillChange":plan.skill.as_ref().map(|s|if s.unchanged(){"unchanged"}else{"publish"}).unwrap_or("not-requested")});
+        let result = json!({"planId":plan.id,"intent":plan.intent,"commandPath":self.home.join(".local/bin/cdls"),"skillPath":plan.skill.as_ref().map(|s|s.destination()),"credentialChange":plan.credential_change,"commandChange":plan.command.as_ref().map(|c|c.summary().map_err(command_output)).transpose()?,"skillChange":plan.skill.as_ref().map(|s|if s.unchanged(){"unchanged"}else{"publish"}).unwrap_or("not-requested")});
         let mut m = self.memory.lock().expect("setup memory");
         if m.admission || m.plans.len() >= 4 {
             return Err(error("busy"));
@@ -1133,7 +1133,7 @@ impl SetupCoordinator {
                 "pending"
             }
             .into(),
-            command_path: Some(self.home.join(".local/bin/tmx").to_string_lossy().into()),
+            command_path: Some(self.home.join(".local/bin/cdls").to_string_lossy().into()),
             skill_path: plan
                 .skill
                 .as_ref()
@@ -1453,11 +1453,11 @@ impl SetupCoordinator {
             || !identifier(&j.revision)
             || !identifier(&j.policy_digest)
             || j.admission.installation_identity() != self.installation
-            || j.receipt.command_path.as_deref() != self.home.join(".local/bin/tmx").to_str()
+            || j.receipt.command_path.as_deref() != self.home.join(".local/bin/cdls").to_str()
             || j.receipt.skill_path.as_deref()
                 != j.selected
                     .as_ref()
-                    .and_then(|p| p.path.join("teamarness").to_str().map(str::to_owned))
+                    .and_then(|p| p.path.join("cloudless").to_str().map(str::to_owned))
                     .as_deref()
             || j.receipt.operation_id.as_ref() != Some(&j.operation)
             || j.receipt.intent != Some(j.intent)

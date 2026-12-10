@@ -1,4 +1,4 @@
-import { describePackageError, isAbortError, type TypedPackageClient } from "@teamarness/package-ui-sdk";
+import { describePackageError, isAbortError, type TypedPackageClient } from "@cloudless/package-ui-sdk";
 import type { PackageContract, Status } from "./contract.generated";
 import type { SetupIntent } from "./setup";
 import { action, group, input, node } from "./dom";

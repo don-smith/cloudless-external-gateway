@@ -8,6 +8,8 @@ use http_support::Provider;
 use http_support::membership_support;
 #[path = "support/setup.rs"]
 mod support;
+#[cfg(target_os = "macos")]
+use cloudless_package_sdk::testing::{Harness, HarnessSubscription};
 use serde_json::{Value, json};
 #[cfg(target_os = "macos")]
 use std::sync::{Arc, Mutex};
@@ -15,8 +17,6 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-#[cfg(target_os = "macos")]
-use teamarness_package_sdk::testing::{Harness, HarnessSubscription};
 const PICK: &str = "external-gateway.setup.choose-skill-folder";
 fn executable() -> PathBuf {
     static EXE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -27,7 +27,7 @@ fn executable() -> PathBuf {
                     "build",
                     "--locked",
                     "-p",
-                    "teamarness-generated-package-backend",
+                    "cloudless-generated-package-backend",
                     "--example",
                     "picker-fixture"
                 ])
@@ -60,7 +60,7 @@ fn fixture(mode: &str) -> support::Fixture {
 #[cfg(target_os = "macos")]
 async fn result(
     s: &mut HarnessSubscription,
-) -> Option<Result<Value, teamarness_package_sdk::BackendError>> {
+) -> Option<Result<Value, cloudless_package_sdk::BackendError>> {
     tokio::time::timeout(Duration::from_secs(10), s.next_event())
         .await
         .expect("bounded terminal")
@@ -212,7 +212,7 @@ async fn exact_selection_lease_invalidates_unaccepted_plan_but_not_owned_apply()
     .unwrap();
     s.close().await;
     assert_eq!(support::finish(&mut h).await["phase"], "complete");
-    assert!(f.data.path().join("chosen/teamarness/SKILL.md").is_file());
+    assert!(f.data.path().join("chosen/cloudless/SKILL.md").is_file());
     h.shutdown().await.unwrap();
 }
 #[cfg(target_os = "macos")]
@@ -303,17 +303,17 @@ async fn pending_beyond_thirty_seconds_keeps_health_status_and_real_http_calls_r
     let f = fixture("hold");
     let provider = Arc::new(Mutex::new(Provider::new()));
     let scripted = provider.clone();
-    let mut h = teamarness_package_sdk::testing::HarnessBuilder::new(
-        teamarness_generated_package_backend::router_with_environment(f.environment())
+    let mut h = cloudless_package_sdk::testing::HarnessBuilder::new(
+        cloudless_generated_package_backend::router_with_environment(f.environment())
             .into_backend(),
     )
     .process_minor(1)
     .data_directory(f.data.path().canonicalize().unwrap())
     .installation(&"b".repeat(64), "Local")
-    .capability("teamarness.membership", membership_support::present())
+    .capability("cloudless.membership", membership_support::present())
     .capability_version(
-        "teamarness.package-ports",
-        teamarness_package_sdk::testing::ScriptedCapability::new()
+        "cloudless.package-ports",
+        cloudless_package_sdk::testing::ScriptedCapability::new()
             .calls(move |m, p| scripted.lock().unwrap().call(m, p)),
         3,
         0,

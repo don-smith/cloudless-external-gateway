@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 export function smokePicker(executable) {
   for (const input of ["", "{}\n", '{"version":2,"operation":"choose-skill-folder"}\n']) {
-    const out = spawnSync(executable, ["--tmx-picker"], {
+    const out = spawnSync(executable, ["--cdls-picker"], {
       input, encoding: "utf8", timeout: 5000, maxBuffer: 8192,
       env: { PATH: "/usr/bin:/bin" }, shell: false,
     });

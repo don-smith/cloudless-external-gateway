@@ -996,7 +996,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "teamarness-generated-package-backend"
+name = "cloudless-generated-package-backend"
 version = "0.1.0"
 dependencies = [
  "base64",
@@ -1016,14 +1016,14 @@ dependencies = [
  "serde_json",
  "sha2",
  "subtle",
- "teamarness-package-contract",
- "teamarness-package-sdk",
+ "cloudless-package-contract",
+ "cloudless-package-sdk",
  "tempfile",
  "tokio",
 ]
 
 [[package]]
-name = "teamarness-package-contract"
+name = "cloudless-package-contract"
 version = "0.1.0"
 dependencies = [
  "jsonschema",
@@ -1032,12 +1032,12 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "teamarness-package-protocol",
+ "cloudless-package-protocol",
  "tempfile",
 ]
 
 [[package]]
-name = "teamarness-package-protocol"
+name = "cloudless-package-protocol"
 version = "0.1.0"
 dependencies = [
  "base64",
@@ -1046,15 +1046,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "teamarness-package-sdk"
+name = "cloudless-package-sdk"
 version = "0.1.0"
 dependencies = [
  "base64",
  "serde",
  "serde_json",
  "sha2",
- "teamarness-package-contract",
- "teamarness-package-protocol",
+ "cloudless-package-contract",
+ "cloudless-package-protocol",
  "tokio",
 ]
 

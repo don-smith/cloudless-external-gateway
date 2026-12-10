@@ -257,8 +257,8 @@ async fn workspace_rate_bucket_is_charged_before_invalid_authentication() {
 #[tokio::test]
 async fn metadata_document_limit_is_exact_and_never_truncated() {
     use base64::{Engine, engine::general_purpose::STANDARD};
-    use teamarness_generated_package_backend::catalog::digest;
-    use teamarness_package_sdk::testing::{HarnessBuilder, ScriptedCapability};
+    use cloudless_generated_package_backend::catalog::digest;
+    use cloudless_package_sdk::testing::{HarnessBuilder, ScriptedCapability};
     for size in [1048576, 1048577] {
         let p = Arc::new(Mutex::new(Provider::new()));
         let source = p.lock().unwrap().document.clone();
@@ -275,8 +275,8 @@ async fn metadata_document_limit_is_exact_and_never_truncated() {
         let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
             .data_directory(d.path().canonicalize().unwrap())
             .installation(&"b".repeat(64), "Local")
-            .capability("teamarness.membership", membership_support::present())
-            .capability_version("teamarness.package-ports", script, 3, 0)
+            .capability("cloudless.membership", membership_support::present())
+            .capability_version("cloudless.package-ports", script, 3, 0)
             .start()
             .await;
         h.activate().await.unwrap();
@@ -298,7 +298,7 @@ async fn metadata_document_limit_is_exact_and_never_truncated() {
 }
 #[tokio::test]
 async fn summary_page_byte_budget_accepts_32768_and_refuses_32769() {
-    use teamarness_package_sdk::testing::{HarnessBuilder, ScriptedCapability};
+    use cloudless_package_sdk::testing::{HarnessBuilder, ScriptedCapability};
     for size in [32768, 32769] {
         let mut provider = Provider::new();
         let one = provider
@@ -322,8 +322,8 @@ async fn summary_page_byte_budget_accepts_32768_and_refuses_32769() {
         let mut h = HarnessBuilder::new(backend_environment::router().into_backend())
             .data_directory(d.path().canonicalize().unwrap())
             .installation(&"b".repeat(64), "Local")
-            .capability("teamarness.membership", membership_support::present())
-            .capability_version("teamarness.package-ports", script, 3, 0)
+            .capability("cloudless.membership", membership_support::present())
+            .capability_version("cloudless.package-ports", script, 3, 0)
             .start()
             .await;
         h.activate().await.unwrap();

@@ -28,12 +28,12 @@ pub const CATALOG_POLL_INTERVAL: usize = 5;
 pub const CATALOG_READ_TIMEOUT: usize = 5;
 pub const LISTENER_DRAIN_TIMEOUT: usize = 5;
 
+use cloudless_package_sdk::BackendError;
 use std::{
     future::Future,
     sync::{Arc, Mutex},
     time::Duration,
 };
-use teamarness_package_sdk::BackendError;
 use tokio::{
     sync::{Semaphore, oneshot},
     task::JoinSet,

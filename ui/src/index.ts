@@ -1,4 +1,4 @@
-import { adoptPackageStyles, describePackageError, isAbortError, typedPackageClient, type PackageMountContext, type PackageSubscription, type PackageUnmount } from "@teamarness/package-ui-sdk";
+import { adoptPackageStyles, describePackageError, isAbortError, typedPackageClient, type PackageMountContext, type PackageSubscription, type PackageUnmount } from "@cloudless/package-ui-sdk";
 import type { PackageContract, Status } from "./contract.generated";
 import { PACKAGE_STYLES } from "./styles";
 import { group, icon, node } from "./dom";
@@ -18,7 +18,7 @@ export function mount(context: PackageMountContext): PackageUnmount {
     const header = node("header"); const heading = node("div"); heading.className = "heading";
     heading.append(node("h1", context.package.displayName), icon("Open configuration", "⚙", () => { context.navigation?.openSettings(); }, !context.navigation));
     header.append(heading, node("p", `Workspace: ${context.workspace.name}`));
-    if (!context.navigation) header.append(node("small", "Update Teamarness to open Configuration from this gear. Use the Shell's Package settings in the meantime."));
+    if (!context.navigation) header.append(node("small", "Update Cloudless to open Configuration from this gear. Use the Shell's Package settings in the meantime."));
     article.append(header);
   }
   article.append(errorArea, content);

@@ -1,4 +1,4 @@
-import { describePackageError, isAbortError } from "@teamarness/package-ui-sdk";
+import { describePackageError, isAbortError } from "@cloudless/package-ui-sdk";
 import type { PackageContract, Status } from "./contract.generated";
 import type { Client } from "./settings";
 import { catalogView } from "./catalog";

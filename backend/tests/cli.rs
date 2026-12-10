@@ -1,25 +1,25 @@
 use std::process::Command;
 #[test]
 fn help_and_version_are_offline() {
-    let exe = env!("CARGO_BIN_EXE_teamarness-generated-package-backend");
+    let exe = env!("CARGO_BIN_EXE_cloudless-generated-package-backend");
     let help = Command::new(exe)
-        .args(["--tmx-cli", "--help"])
+        .args(["--cdls-cli", "--help"])
         .output()
         .unwrap();
     assert!(help.status.success());
     assert!(
         String::from_utf8(help.stdout)
             .unwrap()
-            .contains("tmx workspaces")
+            .contains("cdls workspaces")
     );
     let version = Command::new(exe)
-        .args(["--tmx-cli", "--version"])
+        .args(["--cdls-cli", "--version"])
         .output()
         .unwrap();
     assert!(version.status.success());
     assert_eq!(
         String::from_utf8(version.stdout).unwrap(),
-        "tmx 1.1.0 (CLI 1)\n"
+        "cdls 1.1.0 (CLI 1)\n"
     );
 }
 #[path = "support/cli_support.rs"]
@@ -124,7 +124,7 @@ async fn json_sources_are_explicit_and_exclusive() {
         2
     );
     assert_eq!(f.count.load(Ordering::SeqCst), 0);
-    use teamarness_generated_package_backend::cli::args::parse;
+    use cloudless_generated_package_backend::cli::args::parse;
     let file = f.home.path().join("request.json");
     std::fs::write(&file, b"[9007199254740993,1.2300e+04]").unwrap();
     for input in [file.to_str().unwrap(), "-"] {
@@ -150,18 +150,18 @@ async fn json_sources_are_explicit_and_exclusive() {
 }
 #[test]
 fn native_entry_modes_never_fall_back_to_host_stdio() {
-    let exe = env!("CARGO_BIN_EXE_teamarness-generated-package-backend");
+    let exe = env!("CARGO_BIN_EXE_cloudless-generated-package-backend");
     for args in [
         vec!["bad"],
-        vec!["--tmx-picker", "extra"],
-        vec!["--tmx-cli", "subscribe"],
-        vec!["--tmx-cli", "--workspace"],
+        vec!["--cdls-picker", "extra"],
+        vec!["--cdls-cli", "subscribe"],
+        vec!["--cdls-cli", "--workspace"],
     ] {
         let out = Command::new(exe).args(args).output().unwrap();
         assert_eq!(out.status.code(), Some(2));
         assert!(out.stdout.starts_with(b"{\"error\":"));
     }
-    let helper = Command::new(exe).arg("--tmx-picker").output().unwrap();
+    let helper = Command::new(exe).arg("--cdls-picker").output().unwrap();
     assert_eq!(helper.status.code(), Some(2));
     assert_eq!(
         helper.stdout,
@@ -169,7 +169,7 @@ fn native_entry_modes_never_fall_back_to_host_stdio() {
     );
     assert!(helper.stderr.is_empty());
     let dir = tempfile::tempdir().unwrap();
-    let copy = dir.path().join("tmx");
+    let copy = dir.path().join("cdls");
     copy_executable(exe.as_ref(), &copy);
     let out = Command::new(copy)
         .current_dir(dir.path())
@@ -177,11 +177,11 @@ fn native_entry_modes_never_fall_back_to_host_stdio() {
         .output()
         .unwrap();
     assert!(out.status.success());
-    assert!(out.stdout.starts_with("tmx —".as_bytes()));
+    assert!(out.stdout.starts_with("cdls —".as_bytes()));
 }
 #[tokio::test]
 async fn os_home_adapter_rejects_errors_ambiguity_overflow_and_timeout_without_fallback() {
-    use teamarness_generated_package_backend::cli::home::{lookup, parse};
+    use cloudless_generated_package_backend::cli::home::{lookup, parse};
     assert_eq!(
         parse(b"name: fixture\ndir: /private/tmp/fixture home\n").unwrap(),
         std::path::PathBuf::from("/private/tmp/fixture home")
@@ -212,7 +212,7 @@ async fn os_home_adapter_rejects_errors_ambiguity_overflow_and_timeout_without_f
 #[test]
 fn linux_getent_parser_accepts_only_one_exact_effective_user_entry() {
     // Pure parser; runs on every platform and never consults the real account database.
-    use teamarness_generated_package_backend::cli::home::parse_getent;
+    use cloudless_generated_package_backend::cli::home::parse_getent;
     assert_eq!(
         parse_getent(
             b"fixture:x:501:20:Fixture:/home/fixture user:/bin/sh\n",
@@ -263,7 +263,7 @@ fn linux_getent_parser_accepts_only_one_exact_effective_user_entry() {
 }
 #[tokio::test]
 async fn linux_getent_lookup_rejects_exit_overflow_and_timeout_without_fallback() {
-    use teamarness_generated_package_backend::cli::home::{lookup_with, parse_getent};
+    use cloudless_generated_package_backend::cli::home::{lookup_with, parse_getent};
     let parser = |bytes: &[u8]| parse_getent(bytes, 501);
     let ok = lookup_with(
         tokio::process::Command::new("/bin/sh")
@@ -296,7 +296,7 @@ async fn linux_getent_lookup_rejects_exit_overflow_and_timeout_without_fallback(
 }
 #[test]
 fn notices_cover_linux_only_rustix_backend_and_state_both_targets() {
-    let text = teamarness_generated_package_backend::cli::third_party_notices();
+    let text = cloudless_generated_package_backend::cli::third_party_notices();
     assert!(text.contains(
         "Component list: locked normal production Backend dependencies for both supported targets, aarch64-apple-darwin and x86_64-unknown-linux-gnu"
     ));
@@ -321,7 +321,7 @@ Literal notice SHA-256: 3290ae0fbc9ddb77d2239121d710f0bb9d31b3b4744e6d97fe01e652
 }
 #[test]
 fn cursor_target_and_input_depth_boundaries_reject_before_sockets() {
-    use teamarness_generated_package_backend::cli::args::parse;
+    use cloudless_generated_package_backend::cli::args::parse;
     let cursor = "A".repeat(2731);
     let words = ["--workspace", "Acme", "contracts", "--cursor", &cursor].map(String::from);
     assert!(parse(&words, &mut &b""[..]).is_ok());
@@ -362,12 +362,12 @@ fn cursor_target_and_input_depth_boundaries_reject_before_sockets() {
 }
 #[tokio::test]
 async fn manifest_version_is_shared_with_cli_and_sdk_initialization() {
-    use teamarness_package_sdk::{Router, testing::HarnessBuilder};
+    use cloudless_package_sdk::{Router, testing::HarnessBuilder};
     let manifest: serde_json::Value =
-        serde_json::from_str(include_str!("../../teamarness.package.json")).unwrap();
+        serde_json::from_str(include_str!("../../cloudless.package.json")).unwrap();
     let version = manifest["version"].as_str().unwrap();
     assert_eq!(
-        teamarness_generated_package_backend::PACKAGE_VERSION,
+        cloudless_generated_package_backend::PACKAGE_VERSION,
         version
     );
     let router = Router::new(|activation| {
@@ -375,7 +375,7 @@ async fn manifest_version_is_shared_with_cli_and_sdk_initialization() {
         async move {
             assert_eq!(
                 admitted,
-                teamarness_generated_package_backend::PACKAGE_VERSION
+                cloudless_generated_package_backend::PACKAGE_VERSION
             );
             Ok(())
         }
@@ -388,22 +388,22 @@ async fn manifest_version_is_shared_with_cli_and_sdk_initialization() {
         .await;
     h.activate().await.unwrap();
     h.shutdown().await.unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_teamarness-generated-package-backend"))
-        .args(["--tmx-cli", "--version"])
+    let output = Command::new(env!("CARGO_BIN_EXE_cloudless-generated-package-backend"))
+        .args(["--cdls-cli", "--version"])
         .output()
         .unwrap();
     assert!(output.status.success());
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
-        format!("tmx {version} (CLI 1)\n")
+        format!("cdls {version} (CLI 1)\n")
     );
 }
 
 #[test]
 fn licenses_are_offline_embedded_and_reject_other_arguments() {
-    let exe = env!("CARGO_BIN_EXE_teamarness-generated-package-backend");
+    let exe = env!("CARGO_BIN_EXE_cloudless-generated-package-backend");
     let output = Command::new(exe)
-        .args(["--tmx-cli", "--licenses"])
+        .args(["--cdls-cli", "--licenses"])
         .env_clear()
         .output()
         .unwrap();
@@ -418,7 +418,7 @@ fn licenses_are_offline_embedded_and_reject_other_arguments() {
         .collect::<String>();
     assert_eq!(
         hash,
-        "6bee8926c87f2657779ce17a234f958c7c57440e60bf97e572e659f38dfc4fe7"
+        "ff2bb4dd66109387117ba7142049b608ec58a2d225ee4712d06adde9785e243f"
     );
     // Independent original registry notice, not an expectation decoded by the CLI.
     let rfd = include_bytes!("fixtures/notices/rfd-0.16.1-LICENSE");
@@ -451,7 +451,7 @@ fn licenses_are_offline_embedded_and_reject_other_arguments() {
     for extra in ["--workspace", "workspaces", "--version"] {
         assert_eq!(
             Command::new(exe)
-                .args(["--tmx-cli", "--licenses", extra])
+                .args(["--cdls-cli", "--licenses", extra])
                 .output()
                 .unwrap()
                 .status
@@ -464,7 +464,7 @@ fn licenses_are_offline_embedded_and_reject_other_arguments() {
 /// Independent POSIX single-quoting of the expected canonical command word.
 fn expected_skill(command: &std::path::Path) -> String {
     let word = format!("'{}'", command.to_str().unwrap().replace('\'', "'\\''"));
-    include_str!("../resources/teamarness/SKILL.md").replace("{{COMMAND}}", &word)
+    include_str!("../resources/cloudless/SKILL.md").replace("{{COMMAND}}", &word)
 }
 fn assert_portable_skill(stdout: &[u8], command: &std::path::Path) {
     let text = std::str::from_utf8(stdout).unwrap();
@@ -475,24 +475,24 @@ fn assert_portable_skill(stdout: &[u8], command: &std::path::Path) {
 }
 #[test]
 fn skill_is_offline_rendered_for_the_canonical_invoked_executable() {
-    let exe = env!("CARGO_BIN_EXE_teamarness-generated-package-backend");
+    let exe = env!("CARGO_BIN_EXE_cloudless-generated-package-backend");
     let dir = tempfile::tempdir().unwrap();
     // Temporary directories are reached through a symlinked /var on macOS; output is canonical.
     // Linux /tmp is not a symlink, so there the `link dir` symlink below alone proves it.
     let folder = dir.path().join("it's a dir");
     std::fs::create_dir(&folder).unwrap();
-    let copy = folder.join("tmx");
+    let copy = folder.join("cdls");
     copy_executable(exe.as_ref(), &copy);
     let canonical = copy.canonicalize().unwrap();
     #[cfg(target_os = "macos")]
     assert_ne!(canonical, copy);
     let links = dir.path().join("link dir");
     std::fs::create_dir(&links).unwrap();
-    let link = links.join("tmx");
+    let link = links.join("cdls");
     std::os::unix::fs::symlink(&copy, &link).unwrap();
     for (path, args) in [
         (copy.clone(), vec!["--skill"]),
-        (copy.clone(), vec!["--tmx-cli", "--skill"]),
+        (copy.clone(), vec!["--cdls-cli", "--skill"]),
         (link, vec!["--skill"]),
     ] {
         let output = Command::new(&path)
@@ -507,11 +507,11 @@ fn skill_is_offline_rendered_for_the_canonical_invoked_executable() {
         assert!(
             String::from_utf8(output.stdout)
                 .unwrap()
-                .contains("it'\\''s a dir/tmx' workspaces\n")
+                .contains("it'\\''s a dir/cdls' workspaces\n")
         );
     }
     let output = Command::new(exe)
-        .args(["--tmx-cli", "--skill"])
+        .args(["--cdls-cli", "--skill"])
         .env_clear()
         .output()
         .unwrap();
@@ -524,7 +524,7 @@ fn skill_is_offline_rendered_for_the_canonical_invoked_executable() {
 }
 #[test]
 fn skill_refuses_extra_arguments_and_unquotable_executable_paths() {
-    let exe = env!("CARGO_BIN_EXE_teamarness-generated-package-backend");
+    let exe = env!("CARGO_BIN_EXE_cloudless-generated-package-backend");
     for args in [
         vec!["--skill", "extra"],
         vec!["--skill", "--version"],
@@ -535,7 +535,7 @@ fn skill_refuses_extra_arguments_and_unquotable_executable_paths() {
         vec!["workspaces", "--skill"],
     ] {
         let output = Command::new(exe)
-            .arg("--tmx-cli")
+            .arg("--cdls-cli")
             .args(&args)
             .env_clear()
             .output()
@@ -551,7 +551,7 @@ fn skill_refuses_extra_arguments_and_unquotable_executable_paths() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("control\u{1}dir");
     std::fs::create_dir(&folder).unwrap();
-    let copy = folder.join("tmx");
+    let copy = folder.join("cdls");
     copy_executable(exe.as_ref(), &copy);
     let output = Command::new(&copy)
         .arg("--skill")
@@ -568,8 +568,8 @@ fn skill_refuses_extra_arguments_and_unquotable_executable_paths() {
 }
 #[test]
 fn help_lists_offline_skill_option() {
-    let output = Command::new(env!("CARGO_BIN_EXE_teamarness-generated-package-backend"))
-        .args(["--tmx-cli", "--help"])
+    let output = Command::new(env!("CARGO_BIN_EXE_cloudless-generated-package-backend"))
+        .args(["--cdls-cli", "--help"])
         .output()
         .unwrap();
     let help = String::from_utf8(output.stdout).unwrap();
@@ -583,7 +583,7 @@ fn help_lists_offline_skill_option() {
 #[test]
 fn embedded_literal_notice_checksums_are_intact() {
     use sha2::{Digest, Sha256};
-    let texts = teamarness_generated_package_backend::cli::third_party_notices();
+    let texts = cloudless_generated_package_backend::cli::third_party_notices();
     let mut count = 0;
     for section in texts.split("\n===== SHA-256 ").skip(1) {
         let (expected, literal) = section.split_once(" =====\n").unwrap();

@@ -1,6 +1,6 @@
 //! Canonical current roster at the existing SDK capability seam.
+use cloudless_package_sdk::testing::ScriptedCapability;
 use serde_json::json;
-use teamarness_package_sdk::testing::ScriptedCapability;
 pub fn present() -> ScriptedCapability {
     ScriptedCapability::new().calls(|method, _| {
         assert_eq!(method, "current");

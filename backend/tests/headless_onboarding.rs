@@ -1,13 +1,21 @@
 //! Headless operator sequence (AC9, Backend half) through declared requests only.
 //!
 //! Seams: the typed router runs in the SDK harness with a private injected home and Data
-//! Directory, a scripted `teamarness.package-ports` Provider and the real HTTP listener.
+//! Directory, a scripted `cloudless.package-ports` Provider and the real HTTP listener.
 //! The admitted source is a private copy of the unassembled `cli-fixture` executable, so
-//! `install-cli` publishes real executable bytes at `<home>/.local/bin/tmx`. That installed
-//! copy runs as a child process with `TEAMARNESS_FIXTURE_HOME` set to the injected home and
+//! `install-cli` publishes real executable bytes at `<home>/.local/bin/cdls`. That installed
+//! copy runs as a child process with `CLOUDLESS_FIXTURE_HOME` set to the injected home and
 //! reaches the harness listener over numeric loopback. No subscription, picker or UI is used,
 //! and nothing resolves, reads or installs into the ordinary home.
 mod http_support;
+use cloudless_generated_package_backend::{
+    client_store::{ClientStore, Connection},
+    managed_install::Admitted,
+    router_with_environment,
+    setup::BackendEnvironment,
+};
+use cloudless_package_contract::ui_contract::{CompiledUiContract, compile_ui_contract};
+use cloudless_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 use http_support::{Provider, get, membership_support};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -15,14 +23,6 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
-use teamarness_generated_package_backend::{
-    client_store::{ClientStore, Connection},
-    managed_install::Admitted,
-    router_with_environment,
-    setup::BackendEnvironment,
-};
-use teamarness_package_contract::ui_contract::{CompiledUiContract, compile_ui_contract};
-use teamarness_package_sdk::testing::{Harness, HarnessBuilder, ScriptedCapability};
 
 const WORKSPACE: &str = "workspace1";
 const INSTALLATION: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -35,7 +35,7 @@ fn cli_fixture() -> PathBuf {
                 "build",
                 "--locked",
                 "-p",
-                "teamarness-generated-package-backend",
+                "cloudless-generated-package-backend",
                 "--example",
                 "cli-fixture",
             ])
@@ -129,20 +129,20 @@ impl Operator {
             .connections()
             .unwrap()
     }
-    /// Execute the installed managed `tmx` copy against the injected home only.
-    async fn tmx(&self, args: &[&str]) -> (Option<i32>, Value, String) {
-        let output = tokio::process::Command::new(self.home.join(".local/bin/tmx"))
+    /// Execute the installed managed `cdls` copy against the injected home only.
+    async fn cdls(&self, args: &[&str]) -> (Option<i32>, Value, String) {
+        let output = tokio::process::Command::new(self.home.join(".local/bin/cdls"))
             .args(args)
             .env_clear()
-            .env("TEAMARNESS_FIXTURE_HOME", &self.home)
+            .env("CLOUDLESS_FIXTURE_HOME", &self.home)
             .kill_on_drop(true)
             .output()
             .await
             .unwrap();
         let stdout = String::from_utf8(output.stdout).unwrap();
         let stderr = String::from_utf8(output.stderr).unwrap();
-        assert!(!stdout.contains("eg1."), "tmx stdout carries a bearer");
-        assert!(!stderr.contains("eg1."), "tmx stderr carries a bearer");
+        assert!(!stdout.contains("eg1."), "cdls stdout carries a bearer");
+        assert!(!stderr.contains("eg1."), "cdls stderr carries a bearer");
         let value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("{stdout}{stderr}"));
         (output.status.code(), value, stderr)
     }
@@ -157,7 +157,7 @@ async fn start(data: &Path, home: &Path, admitted: &Path) -> Operator {
         admitted.to_path_buf(),
         Admitted::new(
             INSTALLATION,
-            teamarness_generated_package_backend::PACKAGE_VERSION,
+            cloudless_generated_package_backend::PACKAGE_VERSION,
             &digest,
         )
         .unwrap(),
@@ -165,13 +165,13 @@ async fn start(data: &Path, home: &Path, admitted: &Path) -> Operator {
     let provider = Arc::new(Mutex::new(Provider::new()));
     let ports = ScriptedCapability::new().calls(move |m, p| provider.lock().unwrap().call(m, p));
     let mut harness = HarnessBuilder::new(router_with_environment(environment).into_backend())
-        .package_identity("dev.teamarness.external-gateway")
-        .package_version(teamarness_generated_package_backend::PACKAGE_VERSION)
+        .package_identity("team.cloudless.external-gateway")
+        .package_version(cloudless_generated_package_backend::PACKAGE_VERSION)
         .process_minor(1)
         .data_directory(data.to_path_buf())
         .installation(INSTALLATION, "Local")
-        .capability("teamarness.membership", membership_support::present())
-        .capability_version("teamarness.package-ports", ports, 3, 0)
+        .capability("cloudless.membership", membership_support::present())
+        .capability_version("cloudless.package-ports", ports, 3, 0)
         .start()
         .await;
     harness.activate().await.unwrap();
@@ -200,7 +200,7 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     );
     // A private copy keeps the admitted bytes stable while other tests rebuild the example.
     // It is owner-only, as the Host admits Backend bytes; `copy` keeps Cargo's build mode.
-    let admitted = staging.path().canonicalize().unwrap().join("tmx-fixture");
+    let admitted = staging.path().canonicalize().unwrap().join("cdls-fixture");
     #[cfg(not(target_os = "linux"))]
     std::fs::copy(cli_fixture(), &admitted).unwrap();
     // Test-only Linux adapter: an ELF debug build embeds its DWARF (about 147 MB here, against
@@ -242,11 +242,11 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     assert_eq!(v["cli"]["issue"], Value::Null);
     assert_eq!(
         v["cli"]["version"],
-        teamarness_generated_package_backend::PACKAGE_VERSION
+        cloudless_generated_package_backend::PACKAGE_VERSION
     );
     assert_eq!(v["connection"]["state"], "not-connected");
     assert_eq!(
-        std::fs::read(home_path.join(".local/bin/tmx")).unwrap(),
+        std::fs::read(home_path.join(".local/bin/cdls")).unwrap(),
         std::fs::read(&admitted).unwrap()
     );
     assert!(o.connections().is_empty());
@@ -324,18 +324,18 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     assert_eq!(first.workspace_id, WORKSPACE);
     assert_eq!(first.port, port);
 
-    // 6. The installed `tmx` sees this Workspace and performs one permitted call.
-    let (code, workspaces, _) = o.tmx(&["workspaces"]).await;
+    // 6. The installed `cdls` sees this Workspace and performs one permitted call.
+    let (code, workspaces, _) = o.cdls(&["workspaces"]).await;
     assert_eq!(code, Some(0));
     assert_eq!(workspaces["workspaces"][0]["id"], WORKSPACE);
     assert_eq!(workspaces["workspaces"][0]["port"], port);
-    let (code, manifest, _) = o.tmx(&["--workspace", WORKSPACE, "status"]).await;
+    let (code, manifest, _) = o.cdls(&["--workspace", WORKSPACE, "status"]).await;
     assert_eq!(code, Some(0), "{manifest}");
     assert_eq!(manifest["workspace"]["id"], WORKSPACE);
     assert_eq!(manifest["reachable"], true);
     assert_eq!(manifest["endpoint"], format!("http://127.0.0.1:{port}"));
     let (code, call, _) = o
-        .tmx(&[
+        .cdls(&[
             "--workspace",
             WORKSPACE,
             "call",
@@ -351,7 +351,7 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     assert_eq!(call["result"], json!({"value":42}));
     // An unselected tool stays refused: setup authorized nothing by itself.
     let (code, refused, _) = o
-        .tmx(&[
+        .cdls(&[
             "--workspace",
             WORKSPACE,
             "call",
@@ -368,7 +368,7 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     assert_eq!(refused["error"]["code"], "external_gateway.forbidden");
     assert_eq!(refused["error"]["outcomeUncertain"], false);
 
-    // 7. Rotate: the old bearer is rejected over HTTP and `tmx` keeps working.
+    // 7. Rotate: the old bearer is rejected over HTTP and `cdls` keeps working.
     let s = o.setup("rotate").await;
     assert_eq!(s["access"], "configured");
     let rotated = o.connections().remove(0);
@@ -377,14 +377,14 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     assert_ne!(rotated.bearer, first.bearer);
     assert_eq!(get(port, &first.bearer, "/v1").await.0, 401);
     assert_eq!(get(port, &rotated.bearer, "/v1").await.0, 200);
-    let (code, manifest, _) = o.tmx(&["--workspace", WORKSPACE, "status"]).await;
+    let (code, manifest, _) = o.cdls(&["--workspace", WORKSPACE, "status"]).await;
     assert_eq!(code, Some(0), "{manifest}");
     assert_eq!(manifest["reachable"], true);
     let v = o.inspect().await;
     assert_eq!(v["connection"]["state"], "connected");
     assert_eq!(v["connection"]["authority"], "current");
 
-    // 8. Disconnect: the credential is revoked, the local record removed, `tmx` refuses.
+    // 8. Disconnect: the credential is revoked, the local record removed, `cdls` refuses.
     let s = o.setup("disconnect").await;
     assert_eq!(s["access"], "revoked");
     assert!(o.connections().is_empty());
@@ -394,7 +394,7 @@ async fn request_only_install_listen_select_connect_call_rotate_and_disconnect()
     assert_eq!(v["cli"]["state"], "installed");
     assert_eq!(o.status().await["tokens"], json!([]));
     assert_eq!(get(port, &rotated.bearer, "/v1").await.0, 401);
-    let (code, refused, stderr) = o.tmx(&["--workspace", WORKSPACE, "status"]).await;
+    let (code, refused, stderr) = o.cdls(&["--workspace", WORKSPACE, "status"]).await;
     assert_eq!(code, Some(2), "{refused}");
     assert_eq!(refused["error"]["source"], "cli");
     assert_eq!(refused["error"]["code"], "cli.workspace_not_configured");
