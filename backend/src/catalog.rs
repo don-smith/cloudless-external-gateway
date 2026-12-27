@@ -75,32 +75,37 @@ impl Observed {
         }
     }
     pub fn fingerprint(&self, port: &str) -> Result<String, BackendError> {
-        let projection = self
-            .document
-            .project_metadata(
-                &self.summary.contract,
-                Some(&BTreeSet::from([port.to_owned()])),
-            )
-            .map_err(|_| error("forbidden"))?;
-        let v: Value =
-            serde_json::from_slice(&projection.bytes).map_err(|_| error("unavailable"))?;
-        let p = &v["contracts"][0]["ports"][0];
-        let mut schemas = json!({"kind":p["kind"],"request":p["request"],"response":p["response"],"event":p["event"],"$defs":v["$defs"]});
-        for key in ["request", "response", "event"] {
-            strip_descriptions(&mut schemas[key]);
-        }
-        if let Some(definitions) = schemas["$defs"].as_object_mut() {
-            for schema in definitions.values_mut() {
-                strip_descriptions(schema);
-            }
-        }
-        Ok(
-            Sha256::digest(serde_json::to_vec(&schemas).map_err(|_| error("unavailable"))?)
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect(),
-        )
+        port_fingerprint(&self.document, &self.summary.contract, port)
     }
+}
+/// A Port's schema fingerprint: SHA-256 hex of its kind, request, response and event schemas
+/// and the definitions they reach, with descriptions removed. The Agent Package copies this
+/// algorithm (`catalog::fingerprint` there); both pin the digest of the same fixture.
+pub fn port_fingerprint(
+    document: &CompiledPortContracts,
+    contract: &str,
+    port: &str,
+) -> Result<String, BackendError> {
+    let projection = document
+        .project_metadata(contract, Some(&BTreeSet::from([port.to_owned()])))
+        .map_err(|_| error("forbidden"))?;
+    let v: Value = serde_json::from_slice(&projection.bytes).map_err(|_| error("unavailable"))?;
+    let p = &v["contracts"][0]["ports"][0];
+    let mut schemas = json!({"kind":p["kind"],"request":p["request"],"response":p["response"],"event":p["event"],"$defs":v["$defs"]});
+    for key in ["request", "response", "event"] {
+        strip_descriptions(&mut schemas[key]);
+    }
+    if let Some(definitions) = schemas["$defs"].as_object_mut() {
+        for schema in definitions.values_mut() {
+            strip_descriptions(schema);
+        }
+    }
+    Ok(
+        Sha256::digest(serde_json::to_vec(&schemas).map_err(|_| error("unavailable"))?)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect(),
+    )
 }
 fn strip_descriptions(value: &mut Value) {
     let Some(schema) = value.as_object_mut() else {
@@ -326,4 +331,44 @@ mod cache_tests {
         assert!(cache.get("too-large").is_none());
         assert_eq!(cache.bytes, crate::limits::METADATA_CACHE_BYTES);
     }
+}
+
+#[cfg(test)]
+mod fingerprint_tests {
+    use super::*;
+
+    /// The same fixture and digest are pinned in the Agent Package's catalog tests, so a change
+    /// to either copy of the algorithm fails one of the two suites.
+    #[test]
+    fn fingerprint_matches_the_agent_package() {
+        let document =
+            cloudless_package_contract::port_contract::compile_port_contracts(FIXTURE.as_bytes())
+                .unwrap();
+        assert_eq!(
+            port_fingerprint(&document, "com.example.fingerprint", "item.get").unwrap(),
+            "ef099ef238dfac9a9af78a3c14c23e49343b3b305967c8d24b7b03919fd9fb54"
+        );
+    }
+
+    const FIXTURE: &str = r##"{
+  "schemaVersion": 1,
+  "$defs": {
+    "itemId": { "type": "string", "description": "An item ID.", "maxLength": 64 }
+  },
+  "contracts": [{
+    "identity": "com.example.fingerprint", "major": 1, "minor": 0,
+    "description": "Fingerprint fixture.",
+    "ports": [
+      { "name": "runtime.guide", "kind": "query", "description": "Read the guide.",
+        "request": { "type": "object", "additionalProperties": false },
+        "response": { "type": "object", "additionalProperties": false, "required": ["markdown"],
+          "properties": { "markdown": { "type": "string", "maxLength": 1024 } } } },
+      { "name": "item.get", "kind": "query", "description": "Read one item.",
+        "request": { "type": "object", "additionalProperties": false, "required": ["itemId"],
+          "properties": { "itemId": { "$ref": "#/$defs/itemId", "description": "Which item." } } },
+        "response": { "type": "object", "additionalProperties": false,
+          "properties": { "title": { "type": "string", "maxLength": 256 } } } }
+    ]
+  }]
+}"##;
 }

@@ -12,7 +12,7 @@ export function controls(root: HTMLElement, client: Client, refreshStatus: () =>
   const listener = group(root, "Gateway"); listener.setAttribute("aria-live", "polite"); listener.append(node("p", "Loading…"));
   const packages = group(root, "Packages"); const catalog = node("fieldset"); packages.append(catalog);
   const error = node("p"); error.setAttribute("role", "alert"); listener.append(error);
-  const mutate = async <K extends "external-gateway.listener.set" | "external-gateway.package.set" | "external-gateway.tool.set">(operation: K, payload: Requests[K]["request"]) => {
+  const mutate = async <K extends "external-gateway.listener.set" | "external-gateway.package.set" | "external-gateway.tool.set" | "external-gateway.tools.set">(operation: K, payload: Requests[K]["request"]) => {
     if (!alive || busy) return false;
     busy = true; catalog.disabled = true; catalogMount.pause(); error.textContent = "";
     if (operation === "external-gateway.listener.set") dismissedBind = false;

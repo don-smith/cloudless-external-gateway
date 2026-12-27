@@ -4,9 +4,30 @@ import type { Client } from "./settings";
 import { action, icon, node, notification, toggle } from "./dom";
 
 type Requests = PackageContract["requests"];
-type Mutation = <K extends "external-gateway.package.set" | "external-gateway.tool.set">(operation: K, payload: Requests[K]["request"]) => Promise<boolean>;
+type Mutation = <K extends "external-gateway.package.set" | "external-gateway.tool.set" | "external-gateway.tools.set">(operation: K, payload: Requests[K]["request"]) => Promise<boolean>;
 const POLL_MS = 5000;
 const READ_MS = 5000;
+/** Toggle-all reads at most this many tool pages of one contract before it gives up. */
+const TOGGLE_ALL_PAGES = 16;
+type ToolChange = Requests["external-gateway.tools.set"]["request"]["changes"][number];
+
+/** Shown beside every contract's tools, because each one gives an AI agent access. */
+export const TOOL_REVIEW_NOTE = "Each tool gives an AI agent access. Read what it does before you turn it on.";
+
+/**
+ * What one toggle-all click asks for, across every tool of the contract. While any eligible tool
+ * is off, it turns every one of them on; otherwise it turns every chosen tool off. A tool whose
+ * schema, Provider or major changed is never turned on here: it needs its own deliberate review.
+ */
+export function toggleAllToolChanges(contract: Contract, tools: readonly Tool[]): ToolChange[] {
+  if (contract.provider === null) return [];
+  const provider = contract.provider;
+  const eligible = tools.filter(tool => tool.eligible);
+  const change = (tool: Tool, enabled: boolean): ToolChange => ({ contract: contract.contract, major: contract.major, provider, port: tool.port, fingerprint: tool.fingerprint, enabled });
+  const off = eligible.filter(tool => !tool.reviewRequired && !tool.selected);
+  if (off.length > 0) return off.map(tool => change(tool, true));
+  return eligible.filter(tool => tool.selected || tool.reviewRequired).map(tool => change(tool, false));
+}
 
 /** Retains only the displayed summary page and one tool page, never an all-Provider catalog. */
 export function catalogView(root: HTMLElement, client: Client, mutate: Mutation) {
@@ -102,6 +123,15 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
         if (!contract.available && contract.provider === null && (contract.selected || contract.hostEnabled)) row.append(action(open ? `Remove unavailable · ${contract.contract}` : "Remove unavailable choices", () => { confirmDisable(contract.provider, [contract], contract.contract); }));
         if (open && contract.contract === selected && eligible(contract) && contract.selected && contract.hostEnabled) {
           row.append(node("p", "Guide included automatically when any operation is selected. All tokens share every selection; writes act as the local Workspace Person and can have lasting effects. Streams remain live until closed or denied."));
+          if (tools.some(tool => tool.eligible)) {
+            const turnsOn = tools.some(tool => tool.eligible && !tool.reviewRequired && !tool.selected) || nextOffset !== null;
+            const bar = node("div"); bar.className = "toggle-all-line";
+            const note = node("p", TOOL_REVIEW_NOTE); note.className = "tool-note";
+            const all = icon(`${turnsOn ? "Turn on" : "Turn off"} all ${contract.contract} tools`, turnsOn ? "☑" : "☐", () => { void toggleAll(contract); });
+            all.className = "icon toggle-all";
+            bar.append(note, all);
+            row.append(bar);
+          }
           for (const tool of tools) {
             const line = node("div");
             const shape = tool.kind === "command" ? "Write" : tool.kind === "event" ? "Event" : tool.delivery === "stream" ? "Streaming query" : "Read";
@@ -122,6 +152,23 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
     if (!contracts.length) rows.append(node("p", "No contracts on this page."));
     if (cursor) pages.append(action("First contracts", () => { cursor = undefined; expanded = undefined; selected = undefined; tools = []; navigate(); }));
     if (nextCursor) pages.append(action("Next contracts", () => { cursor = nextCursor!; expanded = undefined; selected = undefined; tools = []; navigate(); }));
+  }
+  /** Reads every tool page of `contract`, then applies toggle-all in one request. */
+  async function toggleAll(contract: Contract) {
+    const all: Tool[] = [];
+    let at: number | null = 0;
+    try {
+      for (let page = 0; at !== null; page++) {
+        if (page === TOGGLE_ALL_PAGES) throw new Error("Too many tools to change at once. Choose them one at a time.");
+        const detail: { tools: readonly Tool[]; nextOffset: number | null } = await client.request("external-gateway.catalog.page", { contract: contract.contract, offset: at });
+        all.push(...detail.tools); at = detail.nextOffset;
+      }
+    } catch (cause) {
+      if (alive && !isAbortError(cause)) error.textContent = cause instanceof Error && !packageErrorCode(cause) ? cause.message : describePackageError(cause);
+      return;
+    }
+    const changes = toggleAllToolChanges(contract, all);
+    if (changes.length > 0 && alive) await mutate("external-gateway.tools.set", { changes });
   }
   function navigate() {
     generation++;

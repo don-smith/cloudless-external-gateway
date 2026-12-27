@@ -147,3 +147,95 @@ async fn oversized_summary_page_is_refused_not_truncated() {
     );
     h.shutdown().await.unwrap();
 }
+/// Verifies: package-port-coverage toggle-all. One request selects or clears many tools, and a
+/// single refused entry leaves every choice as it was.
+#[tokio::test]
+async fn tools_set_applies_every_change_or_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let provider = http_support::Provider::new();
+    let contract = provider.document["contracts"][0]["identity"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let identity = provider.provider.clone();
+    let p = std::sync::Arc::new(std::sync::Mutex::new(provider));
+    let mut h = http_support::start(p.clone(), dir.path()).await;
+    let (port, bearer) = http_support::enable(&mut h).await;
+    let body = json!({"contract":contract,"major":1,"port":"read.item","request":{}});
+    let tools = h
+        .request(
+            "external-gateway.catalog.page",
+            json!({"contract":contract}),
+        )
+        .await
+        .unwrap();
+    let change = |tool: &Value, enabled: bool| json!({"contract":contract,"major":1,"provider":identity,"port":tool["port"],"fingerprint":tool["fingerprint"],"enabled":enabled});
+    let eligible: Vec<Value> = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|t| t["eligible"] == true)
+        .cloned()
+        .collect();
+    assert!(!eligible.is_empty());
+    let selected = |page: &Value| {
+        page["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| t["selected"] == true)
+            .count()
+    };
+
+    // A stale fingerprint beside valid changes is refused, and nothing is selected.
+    let mut changes: Vec<Value> = eligible.iter().map(|t| change(t, true)).collect();
+    let mut stale = change(&eligible[0], true);
+    stale["port"] = json!("missing.port");
+    changes.push(stale);
+    h.request("external-gateway.tools.set", json!({ "changes": changes }))
+        .await
+        .unwrap_err();
+    let page = h
+        .request(
+            "external-gateway.catalog.page",
+            json!({"contract":contract}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(selected(&page), 0);
+    assert_eq!(http_support::post(port, &bearer, body.clone()).await.0, 403);
+
+    // The guide is never chosen directly, and a repeated entry is refused.
+    let guide = json!({"port":"runtime.guide","fingerprint":"a".repeat(64)});
+    for changes in [
+        vec![change(&guide, true)],
+        vec![change(&eligible[0], true), change(&eligible[0], true)],
+    ] {
+        h.request("external-gateway.tools.set", json!({ "changes": changes }))
+            .await
+            .unwrap_err();
+    }
+
+    // Turning all on selects every eligible tool in one request.
+    let changes: Vec<Value> = eligible.iter().map(|t| change(t, true)).collect();
+    h.request("external-gateway.tools.set", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    let page = h
+        .request(
+            "external-gateway.catalog.page",
+            json!({"contract":contract}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(selected(&page), eligible.len());
+    assert_eq!(http_support::post(port, &bearer, body.clone()).await.0, 200);
+
+    // Turning all off clears them in one request.
+    let changes: Vec<Value> = eligible.iter().map(|t| change(t, false)).collect();
+    h.request("external-gateway.tools.set", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert_eq!(http_support::post(port, &bearer, body).await.0, 403);
+    h.shutdown().await.unwrap();
+}

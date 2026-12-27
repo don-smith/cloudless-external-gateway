@@ -122,6 +122,7 @@ pub fn router_with_environment_and_entropy(
     .request("external-gateway.port.set",|c:Context<State>,p:Port|async move{c.state().policy.change(Change::Port(p.port)).await})
     .request("external-gateway.package.set",|c:Context<State>,p:policy::PackageChange|async move{c.state().policy.change(Change::Package(p)).await})
     .request("external-gateway.tool.set",|c:Context<State>,p:policy::ToolChange|async move{c.state().policy.change(Change::Tool(p)).await})
+    .request("external-gateway.tools.set",|c:Context<State>,p:policy::ToolsChange|async move{c.state().policy.change(Change::Tools(p.changes)).await})
     .request("external-gateway.token.create",|c:Context<State>,p:Label|async move{c.state().policy.change(Change::Create(p.label)).await})
     .request("external-gateway.token.regenerate",|c:Context<State>,p:Id|async move{c.state().policy.change(Change::Regenerate(p.id)).await})
     .request("external-gateway.token.revoke",|c:Context<State>,p:Id|async move{c.state().policy.change(Change::Revoke(p.id)).await})

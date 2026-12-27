@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PackageUnmount } from "@cloudless/package-ui-sdk";
 import type { Status, Contract, Tool, SetupInspection } from "./contract.generated";
 import { mount } from "./index";
+import { TOOL_REVIEW_NOTE, toggleAllToolChanges } from "./catalog";
 import { Element, installDom, button, field, flush, deferred } from "./test-dom";
 import uiContract from "../../ui-contract.json";
 installDom();
@@ -475,4 +476,40 @@ it("keeps explicit refresh failures visible during retry and bounds a timed-out 
   await vi.advanceTimersByTimeAsync(5000); expect(root.textContent).toContain("timed out"); expect(refresh.disabled).toBe(true); const count = client.calls.length; refresh.click(); await vi.advanceTimersByTimeAsync(10000); expect(client.calls).toHaveLength(count);
   pending.resolve(emptyPage); await flush(); expect(root.textContent).toContain("timed out"); expect(refresh.disabled).toBe(false);
   fail = false; hold = false; refresh.click(); await flush(); expect(field(root, "Catalog notification").hidden).toBe(false); expect(root.textContent).not.toContain("timed out"); expect(root.textContent).toContain("Catalog refreshed"); expect(client.calls.some(c => c.operation === "external-gateway.listener.set")).toBe(false);
+});
+
+// Verifies: package-port-coverage toggle-all. One icon per shown contract turns every eligible
+// tool on, or every chosen tool off, across all tool pages in one request; it never re-approves
+// a tool whose schema, Provider or major changed.
+describe("Toggle-all tools", () => {
+  const change = (port: string, enabled: boolean) => ({ contract: "dev.example.alpha", major: 1, provider: "dev.example.multi", port, fingerprint: "a".repeat(64), enabled });
+  it("turns on every eligible tool that is off, skipping review-required and guide tools", () => {
+    const tools = [{ ...tool, selected: true }, { ...tool, port: "write.one", kind: "command" as const }, { ...tool, port: "read.changed", selected: true, reviewRequired: true }, { ...tool, port: "runtime.guide", eligible: false }];
+    expect(toggleAllToolChanges(contract, tools)).toEqual([change("write.one", true)]);
+  });
+  it("turns every chosen tool off, including review-required ones, once all are on", () => {
+    const tools = [{ ...tool, selected: true }, { ...tool, port: "read.changed", selected: true, reviewRequired: true }];
+    expect(toggleAllToolChanges(contract, tools)).toEqual([change("read.one", false), change("read.changed", false)]);
+  });
+  it("asks for nothing for a contract without a Provider", () => {
+    expect(toggleAllToolChanges({ ...contract, provider: null }, [tool])).toEqual([]);
+  });
+  it("reads every tool page, then sends one tools.set with the review note shown", async () => {
+    const pages: Record<number, { tools: Tool[]; nextOffset: number | null }> = {
+      0: { tools: [tool, { ...tool, port: "read.changed", selected: true, reviewRequired: true }], nextOffset: 2 },
+      2: { tools: [{ ...tool, port: "write.one", kind: "command" }], nextOffset: null },
+    };
+    const client = fake({
+      "external-gateway.catalog.page": (p: { contract?: string; offset?: number }) => p.contract ? { ...emptyPage, ...pages[p.offset ?? 0] } : { ...emptyPage, contracts: [contract] },
+      "external-gateway.tools.set": () => ({ ok: true, warning: null }),
+    });
+    const root = setup(client, "settings"); await flush();
+    button(root, "Show Multi tools").click(); await flush();
+    expect(root.textContent).toContain(TOOL_REVIEW_NOTE);
+    button(root, "Turn on all dev.example.alpha tools").click(); await flush();
+    expect(client.calls.filter(c => c.operation === "external-gateway.tools.set")).toEqual([
+      { operation: "external-gateway.tools.set", payload: { changes: [change("read.one", true), change("write.one", true)] } },
+    ]);
+    expect(client.calls.filter(c => c.operation === "external-gateway.tool.set")).toHaveLength(0);
+  });
 });

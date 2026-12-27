@@ -173,6 +173,19 @@ export type PackageContract = {
         readonly "ok": boolean;
         readonly "warning": string | null;
       } };
+    readonly "external-gateway.tools.set": { readonly request: {
+        readonly "changes": readonly {
+          readonly "contract": string;
+          readonly "enabled": boolean;
+          readonly "fingerprint": string;
+          readonly "major": number;
+          readonly "port": string;
+          readonly "provider": string;
+        }[];
+      }; readonly response: {
+        readonly "ok": boolean;
+        readonly "warning": string | null;
+      } };
   };
   readonly subscriptions: {
     readonly "external-gateway.setup.choose-skill-folder": { readonly request: Record<string, never>; readonly event: {

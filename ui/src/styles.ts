@@ -27,6 +27,8 @@ export const PACKAGE_STYLES = `
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--cloudless-color-focus); outline-offset: 3px; }
   .icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; font-size: 1.3rem; padding: .3rem; }
   .heading > .icon { font-size: 1.65rem; }
+  .toggle-all-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .tool-note { margin: 0; font-size: .85em; opacity: .8; }
   .package-title { display: inline-flex; align-items: center; gap: .5rem; color: var(--cloudless-color-accent); font-size: 1rem; text-align: left; }
   .package-title > span:first-child { font-size: 1.3rem; }
   .section-title { justify-content: flex-end; }

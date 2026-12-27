@@ -21,6 +21,8 @@ use std::{
 };
 use tokio::sync::{Mutex, watch};
 
+/// At most this many tool changes in one `external-gateway.tools.set`.
+pub const MAX_TOOL_CHANGES: usize = 256;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ToolChange {
@@ -30,6 +32,11 @@ pub struct ToolChange {
     pub port: String,
     pub fingerprint: String,
     pub enabled: bool,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolsChange {
+    pub changes: Vec<ToolChange>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -49,6 +56,7 @@ pub enum Change {
     Port(u16),
     Package(PackageChange),
     Tool(ToolChange),
+    Tools(Vec<ToolChange>),
     Create(String),
     Regenerate(String),
     Revoke(String),
@@ -488,6 +496,60 @@ impl Policy {
             }
         }
     }
+    /// Applies one tool change to `next`. Enabling observes the contract once per batch and
+    /// records it in `observed` for the caller to Host-enable after every change is checked.
+    async fn stage_tool(
+        &self,
+        next: &mut Config,
+        cleanup: &mut Vec<String>,
+        observed: &mut BTreeMap<String, Observed>,
+        change: ToolChange,
+    ) -> Result<(), BackendError> {
+        if change.enabled {
+            if change.port == "runtime.guide" {
+                return Err(error("forbidden"));
+            }
+            if !observed.contains_key(&change.contract) {
+                let fresh = self.catalog.observe(&change.contract).await?;
+                observed.insert(change.contract.clone(), fresh);
+            }
+            let current = &observed[&change.contract];
+            exact(current, change.major, &change.provider)?;
+            if current.shape(&change.port).is_none()
+                || current.fingerprint(&change.port)? != change.fingerprint
+            {
+                return Err(error("forbidden"));
+            }
+            let c = next
+                .contracts
+                .entry(change.contract.clone())
+                .or_insert(ContractSelection {
+                    major: change.major,
+                    provider: change.provider.clone(),
+                    enabled: true,
+                    tools: BTreeMap::new(),
+                });
+            if c.major != change.major || c.provider != change.provider {
+                c.tools.clear();
+            }
+            c.major = change.major;
+            c.provider = change.provider;
+            c.enabled = true;
+            c.tools.insert(
+                change.port,
+                ToolSelection {
+                    fingerprint: change.fingerprint,
+                },
+            );
+        } else if let Some(c) = next.contracts.get_mut(&change.contract) {
+            c.tools.remove(&change.port);
+            if c.tools.is_empty() {
+                c.enabled = false;
+                cleanup.push(change.contract);
+            }
+        }
+        Ok(())
+    }
     async fn apply(
         self: &Arc<Self>,
         inner: &mut Inner,
@@ -667,45 +729,38 @@ impl Policy {
                 ok()
             }
             Change::Tool(change) => {
-                if change.enabled {
-                    if change.port == "runtime.guide" {
-                        return Err(error("forbidden"));
-                    }
-                    let observed = self.catalog.observe(&change.contract).await?;
-                    exact(&observed, change.major, &change.provider)?;
-                    if observed.shape(&change.port).is_none()
-                        || observed.fingerprint(&change.port)? != change.fingerprint
-                    {
-                        return Err(error("forbidden"));
-                    }
-                    let c = next.contracts.entry(change.contract.clone()).or_insert(
-                        ContractSelection {
-                            major: change.major,
-                            provider: change.provider.clone(),
-                            enabled: true,
-                            tools: BTreeMap::new(),
-                        },
-                    );
-                    if c.major != change.major || c.provider != change.provider {
-                        c.tools.clear();
-                    }
-                    c.major = change.major;
-                    c.provider = change.provider;
-                    c.enabled = true;
-                    c.tools.insert(
-                        change.port,
-                        ToolSelection {
-                            fingerprint: change.fingerprint,
-                        },
-                    );
-                    next.validate().map_err(|_| error("too_large"))?;
-                    self.catalog.enable(&observed).await?;
-                } else if let Some(c) = next.contracts.get_mut(&change.contract) {
-                    c.tools.remove(&change.port);
-                    if c.tools.is_empty() {
-                        c.enabled = false;
-                        cleanup.push(change.contract);
-                    }
+                let mut observed = BTreeMap::new();
+                self.stage_tool(&mut next, &mut cleanup, &mut observed, change)
+                    .await?;
+                next.validate().map_err(|_| error("too_large"))?;
+                for observed in observed.values() {
+                    self.catalog.enable(observed).await?;
+                }
+                ok()
+            }
+            Change::Tools(changes) => {
+                // Every change is checked against observed metadata before any Host effect, and
+                // the policy is persisted once, so a refused entry leaves every choice as it was.
+                if changes.is_empty() || changes.len() > MAX_TOOL_CHANGES {
+                    return Err(error("bad_request"));
+                }
+                let mut seen = std::collections::BTreeSet::new();
+                if !changes
+                    .iter()
+                    .all(|c| seen.insert((c.contract.clone(), c.port.clone())))
+                {
+                    return Err(error("bad_request"));
+                }
+                let mut observed = BTreeMap::new();
+                for change in changes {
+                    self.stage_tool(&mut next, &mut cleanup, &mut observed, change)
+                        .await?;
+                }
+                next.validate().map_err(|_| error("too_large"))?;
+                // A contract re-enabled by a later entry is not cleaned up.
+                cleanup.retain(|contract| next.contracts.get(contract).is_none_or(|c| !c.enabled));
+                for observed in observed.values() {
+                    self.catalog.enable(observed).await?;
                 }
                 ok()
             }
