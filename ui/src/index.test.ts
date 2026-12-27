@@ -491,6 +491,12 @@ describe("Toggle-all tools", () => {
     const tools = [{ ...tool, selected: true }, { ...tool, port: "read.changed", selected: true, reviewRequired: true }];
     expect(toggleAllToolChanges(contract, tools)).toEqual([change("read.one", false), change("read.changed", false)]);
   });
+  it("follows the direction the icon showed, never the opposite", () => {
+    const mixed = [{ ...tool, selected: true }, { ...tool, port: "write.one", kind: "command" as const }];
+    expect(toggleAllToolChanges(contract, mixed, false)).toEqual([change("read.one", false)]);
+    const allOn = [{ ...tool, selected: true }];
+    expect(toggleAllToolChanges(contract, allOn, true)).toEqual([]);
+  });
   it("asks for nothing for a contract without a Provider", () => {
     expect(toggleAllToolChanges({ ...contract, provider: null }, [tool])).toEqual([]);
   });

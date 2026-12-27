@@ -9,6 +9,8 @@ const POLL_MS = 5000;
 const READ_MS = 5000;
 /** Toggle-all reads at most this many tool pages of one contract before it gives up. */
 const TOGGLE_ALL_PAGES = 16;
+/** The most changes one `external-gateway.tools.set` accepts. */
+const MAX_TOOL_CHANGES = 256;
 type ToolChange = Requests["external-gateway.tools.set"]["request"]["changes"][number];
 
 /** Shown beside every contract's tools, because each one gives an AI agent access. */
@@ -19,13 +21,18 @@ export const TOOL_REVIEW_NOTE = "Each tool gives an AI agent access. Read what i
  * is off, it turns every one of them on; otherwise it turns every chosen tool off. A tool whose
  * schema, Provider or major changed is never turned on here: it needs its own deliberate review.
  */
-export function toggleAllToolChanges(contract: Contract, tools: readonly Tool[]): ToolChange[] {
+/**
+ * The changes toggle-all sends. `turnOn` is the direction the icon showed, so a click never does
+ * the opposite of its label; omitted, it turns on while any eligible tool is off. Turning on never
+ * re-approves a tool that needs review.
+ */
+export function toggleAllToolChanges(contract: Contract, tools: readonly Tool[], turnOn?: boolean): ToolChange[] {
   if (contract.provider === null) return [];
   const provider = contract.provider;
   const eligible = tools.filter(tool => tool.eligible);
   const change = (tool: Tool, enabled: boolean): ToolChange => ({ contract: contract.contract, major: contract.major, provider, port: tool.port, fingerprint: tool.fingerprint, enabled });
   const off = eligible.filter(tool => !tool.reviewRequired && !tool.selected);
-  if (off.length > 0) return off.map(tool => change(tool, true));
+  if (turnOn ?? off.length > 0) return off.map(tool => change(tool, true));
   return eligible.filter(tool => tool.selected || tool.reviewRequired).map(tool => change(tool, false));
 }
 
@@ -127,7 +134,7 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
             const turnsOn = tools.some(tool => tool.eligible && !tool.reviewRequired && !tool.selected) || nextOffset !== null;
             const bar = node("div"); bar.className = "toggle-all-line";
             const note = node("p", TOOL_REVIEW_NOTE); note.className = "tool-note";
-            const all = icon(`${turnsOn ? "Turn on" : "Turn off"} all ${contract.contract} tools`, turnsOn ? "☑" : "☐", () => { void toggleAll(contract); });
+            const all = icon(`${turnsOn ? "Turn on" : "Turn off"} all ${contract.contract} tools`, turnsOn ? "☑" : "☐", () => { void toggleAll(contract, turnsOn); });
             all.className = "icon toggle-all";
             bar.append(note, all);
             row.append(bar);
@@ -154,7 +161,7 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
     if (nextCursor) pages.append(action("Next contracts", () => { cursor = nextCursor!; expanded = undefined; selected = undefined; tools = []; navigate(); }));
   }
   /** Reads every tool page of `contract`, then applies toggle-all in one request. */
-  async function toggleAll(contract: Contract) {
+  async function toggleAll(contract: Contract, turnOn: boolean) {
     const all: Tool[] = [];
     let at: number | null = 0;
     try {
@@ -167,7 +174,11 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
       if (alive && !isAbortError(cause)) error.textContent = cause instanceof Error && !packageErrorCode(cause) ? cause.message : describePackageError(cause);
       return;
     }
-    const changes = toggleAllToolChanges(contract, all);
+    const changes = toggleAllToolChanges(contract, all, turnOn);
+    if (changes.length > MAX_TOOL_CHANGES) {
+      if (alive) error.textContent = "Too many tools to change at once. Choose them one at a time.";
+      return;
+    }
     if (changes.length > 0 && alive) await mutate("external-gateway.tools.set", { changes });
   }
   function navigate() {
