@@ -27,6 +27,7 @@ export const PACKAGE_STYLES = `
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--cloudless-color-focus); outline-offset: 3px; }
   .icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; min-width: 2rem; height: 2rem; aspect-ratio: 1; font-size: 1.3rem; line-height: 1; padding: 0; }
   .heading > .icon { font-size: 1.65rem; }
+  .refresh-icon { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .toggle-all-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .tool-note { margin: 0; font-size: .85em; color: var(--cloudless-color-text-muted); }
   .toggle-all { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.9rem; height: 1.9rem; padding: 0; border: 1px solid var(--cloudless-color-border); border-radius: 6px; color: var(--cloudless-color-text-muted); }

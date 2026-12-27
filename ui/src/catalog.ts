@@ -36,6 +36,17 @@ export function toggleAllToolChanges(contract: Contract, tools: readonly Tool[],
   return eligible.filter(tool => tool.selected || tool.reviewRequired).map(tool => change(tool, false));
 }
 
+/** The Shell's update icon: two arrows on a circle, without its spin. */
+function refreshIcon(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", "refresh-icon");
+  for (const d of ["M20 7v5h-5M4 17v-5h5", "M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", d); svg.append(path);
+  }
+  return svg as SVGSVGElement;
+}
+
 /** The Agent Package's toggle-all icon: two checks to turn all on, two dashes to turn all off. */
 function toggleAllIcon(label: string, turnsOn: boolean, run: () => void): HTMLButtonElement {
   const control = action("", run); control.className = "toggle-all";
@@ -75,7 +86,8 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
   const actions = node("div"); actions.className = "actions";
   const info = node("section"); info.hidden = true;
   info.append(node("p", "All tokens share the same Package and exact tool permissions. Package enable selects no tools; added tools stay off. Writes act as the local Workspace Person. Disable Package removes every saved tool choice, including other pages. This page refreshes every five seconds while open."));
-  const refreshButton = icon("Refresh available Packages", "↻", () => { void refresh(true); });
+  const refreshButton = icon("Refresh available Packages", "", () => { void refresh(true); });
+  refreshButton.replaceChildren(refreshIcon());
   const showBusy = () => { refreshButton.disabled = !!active || paused; refreshButton.setAttribute("aria-busy", String(!!active)); };
   actions.append(icon("About shared access", "ⓘ", () => { info.hidden = !info.hidden; }), refreshButton);
   heading.append(actions);
