@@ -123,6 +123,14 @@ test fixture uses. Use the `provider`, `contract`, `major` and `port` values
 that `catalog.page` returns on your node. Select only the tools that the
 external agent needs. Connect, rotate and repair never add a selection.
 
+To change several tools in one step, send `external-gateway.tools.set` with
+the same objects in `changes` (at most 256). It applies every change or none:
+if one entry is refused, no selection changes.
+
+```json
+{"changes":[{"contract":"dev.test.reads","major":1,"provider":"dev.test.provider","port":"read.item","fingerprint":"<fingerprint>","enabled":true}]}
+```
+
 ### 5. Connect this Workspace
 
 Send `external-gateway.setup.preview`:
