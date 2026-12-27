@@ -4,9 +4,59 @@ import type { Client } from "./settings";
 import { action, icon, node, notification, toggle } from "./dom";
 
 type Requests = PackageContract["requests"];
-type Mutation = <K extends "external-gateway.package.set" | "external-gateway.tool.set">(operation: K, payload: Requests[K]["request"]) => Promise<boolean>;
+type Mutation = <K extends "external-gateway.package.set" | "external-gateway.tool.set" | "external-gateway.tools.set">(operation: K, payload: Requests[K]["request"]) => Promise<boolean>;
 const POLL_MS = 5000;
 const READ_MS = 5000;
+/** Toggle-all reads at most this many tool pages of one contract before it gives up. */
+const TOGGLE_ALL_PAGES = 16;
+/** The most changes one `external-gateway.tools.set` accepts. */
+const MAX_TOOL_CHANGES = 256;
+type ToolChange = Requests["external-gateway.tools.set"]["request"]["changes"][number];
+
+/** Shown beside every contract's tools, because each one gives an AI agent access. */
+export const TOOL_REVIEW_NOTE = "Each tool gives an AI agent access. Read what it does before you turn it on.";
+
+/**
+ * What one toggle-all click asks for, across every tool of the contract. While any eligible tool
+ * is off, it turns every one of them on; otherwise it turns every chosen tool off. A tool whose
+ * schema, Provider or major changed is never turned on here: it needs its own deliberate review.
+ */
+/**
+ * The changes toggle-all sends. `turnOn` is the direction the icon showed, so a click never does
+ * the opposite of its label; omitted, it turns on while any eligible tool is off. Turning on never
+ * re-approves a tool that needs review.
+ */
+export function toggleAllToolChanges(contract: Contract, tools: readonly Tool[], turnOn?: boolean): ToolChange[] {
+  if (contract.provider === null) return [];
+  const provider = contract.provider;
+  const eligible = tools.filter(tool => tool.eligible);
+  const change = (tool: Tool, enabled: boolean): ToolChange => ({ contract: contract.contract, major: contract.major, provider, port: tool.port, fingerprint: tool.fingerprint, enabled });
+  const off = eligible.filter(tool => !tool.reviewRequired && !tool.selected);
+  if (turnOn ?? off.length > 0) return off.map(tool => change(tool, true));
+  return eligible.filter(tool => tool.selected || tool.reviewRequired).map(tool => change(tool, false));
+}
+
+/** The Shell's update icon: two arrows on a circle, without its spin. */
+function refreshIcon(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", "refresh-icon");
+  for (const d of ["M20 7v5h-5M4 17v-5h5", "M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", d); svg.append(path);
+  }
+  return svg as SVGSVGElement;
+}
+
+/** The Agent Package's toggle-all icon: two checks to turn all on, two dashes to turn all off. */
+function toggleAllIcon(label: string, turnsOn: boolean, run: () => void): HTMLButtonElement {
+  const control = action("", run); control.className = "toggle-all";
+  control.setAttribute("aria-label", label); control.title = label;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", turnsOn ? "M3 7l3 3 5-6M3 16l3 3 5-6M14 8h7M14 17h7" : "M3 8h8M3 17h8M14 8h7M14 17h7");
+  svg.append(path); control.append(svg); return control;
+}
 
 /** Retains only the displayed summary page and one tool page, never an all-Provider catalog. */
 export function catalogView(root: HTMLElement, client: Client, mutate: Mutation) {
@@ -36,7 +86,8 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
   const actions = node("div"); actions.className = "actions";
   const info = node("section"); info.hidden = true;
   info.append(node("p", "All tokens share the same Package and exact tool permissions. Package enable selects no tools; added tools stay off. Writes act as the local Workspace Person. Disable Package removes every saved tool choice, including other pages. This page refreshes every five seconds while open."));
-  const refreshButton = icon("Refresh available Packages", "↻", () => { void refresh(true); });
+  const refreshButton = icon("Refresh available Packages", "", () => { void refresh(true); });
+  refreshButton.replaceChildren(refreshIcon());
   const showBusy = () => { refreshButton.disabled = !!active || paused; refreshButton.setAttribute("aria-busy", String(!!active)); };
   actions.append(icon("About shared access", "ⓘ", () => { info.hidden = !info.hidden; }), refreshButton);
   heading.append(actions);
@@ -102,16 +153,35 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
         if (!contract.available && contract.provider === null && (contract.selected || contract.hostEnabled)) row.append(action(open ? `Remove unavailable · ${contract.contract}` : "Remove unavailable choices", () => { confirmDisable(contract.provider, [contract], contract.contract); }));
         if (open && contract.contract === selected && eligible(contract) && contract.selected && contract.hostEnabled) {
           row.append(node("p", "Guide included automatically when any operation is selected. All tokens share every selection; writes act as the local Workspace Person and can have lasting effects. Streams remain live until closed or denied."));
-          for (const tool of tools) {
-            const line = node("div");
-            const shape = tool.kind === "command" ? "Write" : tool.kind === "event" ? "Event" : tool.delivery === "stream" ? "Streaming query" : "Read";
-            line.append(node("strong", shape), node("code", tool.port), node("p", tool.reviewRequired ? "Review required: schema, Provider or major changed. Re-enable explicitly." : tool.selected ? "Selected" : "Off"));
-            if (tool.eligible) {
-              line.append(toggle(`${tool.reviewRequired ? "Review and enable" : tool.selected ? "Disable" : "Enable"} ${shape.toLowerCase()} ${tool.port}`, tool.selected && !tool.reviewRequired, () => { void mutate("external-gateway.tool.set", { contract: contract.contract, major: contract.major, provider: contract.provider!, port: tool.port, fingerprint: tool.fingerprint, enabled: tool.reviewRequired || !tool.selected }); }));
-              if (tool.reviewRequired) line.append(action(`Disable ${tool.port}`, () => { void mutate("external-gateway.tool.set", { contract: contract.contract, major: contract.major, provider: contract.provider!, port: tool.port, fingerprint: tool.fingerprint, enabled: false }); }));
-            } else line.append(node("p", tool.port === "runtime.guide" ? "Required guide" : "Unsupported shape"));
-            row.append(line);
+          if (tools.some(tool => tool.eligible)) {
+            const turnsOn = tools.some(tool => tool.eligible && !tool.reviewRequired && !tool.selected) || nextOffset !== null;
+            const bar = node("div"); bar.className = "toggle-all-line";
+            const note = node("p", TOOL_REVIEW_NOTE); note.className = "tool-note";
+            bar.append(note, toggleAllIcon(`${turnsOn ? "Turn on" : "Turn off"} all ${contract.contract} tools`, turnsOn, () => { void toggleAll(contract, turnsOn); }));
+            row.append(bar);
           }
+          const list = node("ul"); list.className = "tool-list";
+          for (const tool of tools) {
+            const line = node("li"); line.className = "tool-row";
+            const shape = tool.kind === "command" ? "Write" : tool.kind === "event" ? "Event" : tool.delivery === "stream" ? "Streaming query" : "Read";
+            const text = node("div"); text.className = "tool-text";
+            const heading = node("div"); heading.className = "tool-heading";
+            const name = node("code", tool.port); name.className = "tool-name";
+            const kind = node("span", shape); kind.className = "tool-kind";
+            heading.append(name, kind);
+            if (tool.reviewRequired) { const review = node("span", "Review required: schema, Provider or major changed. Re-enable explicitly."); review.className = "tool-review"; heading.append(review); }
+            text.append(heading);
+            if (tool.description) { const description = node("p", tool.description); description.className = "tool-description"; text.append(description); }
+            line.append(text);
+            if (tool.eligible) {
+              const controls = node("div"); controls.className = "tool-controls";
+              controls.append(toggle(`${tool.reviewRequired ? "Review and enable" : tool.selected ? "Disable" : "Enable"} ${shape.toLowerCase()} ${tool.port}`, tool.selected && !tool.reviewRequired, () => { void mutate("external-gateway.tool.set", { contract: contract.contract, major: contract.major, provider: contract.provider!, port: tool.port, fingerprint: tool.fingerprint, enabled: tool.reviewRequired || !tool.selected }); }));
+              if (tool.reviewRequired) controls.append(action(`Disable ${tool.port}`, () => { void mutate("external-gateway.tool.set", { contract: contract.contract, major: contract.major, provider: contract.provider!, port: tool.port, fingerprint: tool.fingerprint, enabled: false }); }));
+              line.append(controls);
+            } else { const why = node("small", tool.port === "runtime.guide" ? "Required guide" : "Unsupported shape"); why.className = "tool-fixed"; line.append(why); }
+            list.append(line);
+          }
+          if (tools.length) row.append(list);
           if (offset) row.append(action("First tools", () => { offset = 0; navigate(); }));
           if (nextOffset !== null) row.append(action("Next tools", () => { offset = nextOffset!; navigate(); }));
         }
@@ -122,6 +192,27 @@ export function catalogView(root: HTMLElement, client: Client, mutate: Mutation)
     if (!contracts.length) rows.append(node("p", "No contracts on this page."));
     if (cursor) pages.append(action("First contracts", () => { cursor = undefined; expanded = undefined; selected = undefined; tools = []; navigate(); }));
     if (nextCursor) pages.append(action("Next contracts", () => { cursor = nextCursor!; expanded = undefined; selected = undefined; tools = []; navigate(); }));
+  }
+  /** Reads every tool page of `contract`, then applies toggle-all in one request. */
+  async function toggleAll(contract: Contract, turnOn: boolean) {
+    const all: Tool[] = [];
+    let at: number | null = 0;
+    try {
+      for (let page = 0; at !== null; page++) {
+        if (page === TOGGLE_ALL_PAGES) throw new Error("Too many tools to change at once. Choose them one at a time.");
+        const detail: { tools: readonly Tool[]; nextOffset: number | null } = await client.request("external-gateway.catalog.page", { contract: contract.contract, offset: at });
+        all.push(...detail.tools); at = detail.nextOffset;
+      }
+    } catch (cause) {
+      if (alive && !isAbortError(cause)) error.textContent = cause instanceof Error && !packageErrorCode(cause) ? cause.message : describePackageError(cause);
+      return;
+    }
+    const changes = toggleAllToolChanges(contract, all, turnOn);
+    if (changes.length > MAX_TOOL_CHANGES) {
+      if (alive) error.textContent = "Too many tools to change at once. Choose them one at a time.";
+      return;
+    }
+    if (changes.length > 0 && alive) await mutate("external-gateway.tools.set", { changes });
   }
   function navigate() {
     generation++;

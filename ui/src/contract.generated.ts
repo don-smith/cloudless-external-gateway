@@ -80,6 +80,7 @@ export type Token = {
 
 export type Tool = {
   readonly "delivery": "response" | "stream";
+  readonly "description": string;
   readonly "eligible": boolean;
   readonly "fingerprint": string;
   readonly "kind": "query" | "command" | "event";
@@ -169,6 +170,19 @@ export type PackageContract = {
         readonly "major": number;
         readonly "port": string;
         readonly "provider": string;
+      }; readonly response: {
+        readonly "ok": boolean;
+        readonly "warning": string | null;
+      } };
+    readonly "external-gateway.tools.set": { readonly request: {
+        readonly "changes": readonly {
+          readonly "contract": string;
+          readonly "enabled": boolean;
+          readonly "fingerprint": string;
+          readonly "major": number;
+          readonly "port": string;
+          readonly "provider": string;
+        }[];
       }; readonly response: {
         readonly "ok": boolean;
         readonly "warning": string | null;

@@ -25,8 +25,24 @@ export const PACKAGE_STYLES = `
   button:hover { color: var(--cloudless-color-accent); }
   button:disabled { cursor: default; opacity: .45; }
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--cloudless-color-focus); outline-offset: 3px; }
-  .icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; font-size: 1.3rem; padding: .3rem; }
+  .icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; min-width: 2rem; height: 2rem; aspect-ratio: 1; font-size: 1.3rem; line-height: 1; padding: 0; }
   .heading > .icon { font-size: 1.65rem; }
+  .refresh-icon { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .toggle-all-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .tool-note { margin: 0; font-size: .85em; color: var(--cloudless-color-text-muted); }
+  .toggle-all { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.9rem; height: 1.9rem; padding: 0; border: 1px solid var(--cloudless-color-border); border-radius: 6px; color: var(--cloudless-color-text-muted); }
+  .toggle-all:hover:not(:disabled) { color: var(--cloudless-color-accent); border-color: var(--cloudless-color-accent); }
+  .toggle-all svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .package > section > ul.tool-list { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-direction: column; }
+  .tool-row { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; padding: .6rem 0; border-top: 1px solid var(--cloudless-color-border); }
+  .tool-text { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+  .tool-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+  .tool-name { font-family: ui-monospace, monospace; font-size: .9em; }
+  .tool-kind { font-size: .8em; color: var(--cloudless-color-text-muted); }
+  .tool-review { font-size: .8em; font-weight: 600; color: var(--cloudless-color-warning, var(--cloudless-color-accent)); }
+  .tool-description { margin: 0; font-size: .85em; color: var(--cloudless-color-text-muted); overflow-wrap: anywhere; }
+  .tool-controls { display: flex; flex: none; align-items: center; gap: .4rem; }
+  .tool-fixed { flex: none; }
   .package-title { display: inline-flex; align-items: center; gap: .5rem; color: var(--cloudless-color-accent); font-size: 1rem; text-align: left; }
   .package-title > span:first-child { font-size: 1.3rem; }
   .section-title { justify-content: flex-end; }
