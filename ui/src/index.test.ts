@@ -117,7 +117,7 @@ describe("Shared settings and one-time tokens", () => {
 });
 
 const contract: Contract = { contract: "dev.example.alpha", major: 1, provider: "dev.example.multi", displayName: "Multi", available: true, hostEnabled: true, selected: true, guideEligibility: "eligible" };
-const tool: Tool = { port: "read.one", fingerprint: "a".repeat(64), eligible: true, selected: false, reviewRequired: false, kind: "query", delivery: "response" };
+const tool: Tool = { port: "read.one", fingerprint: "a".repeat(64), eligible: true, selected: false, reviewRequired: false, description: "Read one item.", kind: "query", delivery: "response" };
 describe("Bounded catalog settings", () => {
   it("groups contracts, selects exact tools, keeps new tools off and explains missing/unavailable choices", async () => {
     let enabled = false;
@@ -512,6 +512,8 @@ describe("Toggle-all tools", () => {
     const root = setup(client, "settings"); await flush();
     button(root, "Show Multi tools").click(); await flush();
     expect(root.textContent).toContain(TOOL_REVIEW_NOTE);
+    expect(root.textContent).toContain("Read one item.");
+    expect(root.textContent).not.toMatch(/\bSelected\b/);
     button(root, "Turn on all dev.example.alpha tools").click(); await flush();
     expect(client.calls.filter(c => c.operation === "external-gateway.tools.set")).toEqual([
       { operation: "external-gateway.tools.set", payload: { changes: [change("read.one", true), change("write.one", true)] } },

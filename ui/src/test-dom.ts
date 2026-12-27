@@ -57,7 +57,7 @@ export class Element {
 }
 class Sheet { replaceSync(): void { /* browser style boundary */ } }
 export function installDom(): void {
-  globalThis.document = { createElement: (tag: string) => new Element(tag) } as unknown as Document;
+  globalThis.document = { createElement: (tag: string) => new Element(tag), createElementNS: (_namespace: string, tag: string) => new Element(tag) } as unknown as Document;
   globalThis.CSSStyleSheet = Sheet as unknown as typeof CSSStyleSheet;
 }
 export function button(root: Element, name: string): Element {

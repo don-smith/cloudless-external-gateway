@@ -237,5 +237,27 @@ async fn tools_set_applies_every_change_or_none() {
         .await
         .unwrap();
     assert_eq!(http_support::post(port, &bearer, body).await.0, 403);
+    // The contract stays enabled with every tool off, so its tool list stays shown.
+    let summary = h
+        .request("external-gateway.catalog.page", json!({}))
+        .await
+        .unwrap();
+    let row = summary["contracts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["contract"] == contract)
+        .unwrap();
+    assert_eq!(row["selected"], true, "{row}");
+    assert_eq!(row["hostEnabled"], true, "{row}");
+    let page = h
+        .request(
+            "external-gateway.catalog.page",
+            json!({"contract":contract}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(selected(&page), 0);
+    assert!(page["tools"][0]["description"].is_string(), "{page}");
     h.shutdown().await.unwrap();
 }

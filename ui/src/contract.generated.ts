@@ -80,6 +80,7 @@ export type Token = {
 
 export type Tool = {
   readonly "delivery": "response" | "stream";
+  readonly "description": string;
   readonly "eligible": boolean;
   readonly "fingerprint": string;
   readonly "kind": "query" | "command" | "event";

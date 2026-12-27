@@ -501,7 +501,6 @@ impl Policy {
     async fn stage_tool(
         &self,
         next: &mut Config,
-        cleanup: &mut Vec<String>,
         observed: &mut BTreeMap<String, Observed>,
         change: ToolChange,
     ) -> Result<(), BackendError> {
@@ -542,11 +541,9 @@ impl Policy {
                 },
             );
         } else if let Some(c) = next.contracts.get_mut(&change.contract) {
+            // The contract stays enabled with no tools, so its tool list stays visible; with
+            // none chosen it lists nothing and its guide is refused.
             c.tools.remove(&change.port);
-            if c.tools.is_empty() {
-                c.enabled = false;
-                cleanup.push(change.contract);
-            }
         }
         Ok(())
     }
@@ -730,8 +727,7 @@ impl Policy {
             }
             Change::Tool(change) => {
                 let mut observed = BTreeMap::new();
-                self.stage_tool(&mut next, &mut cleanup, &mut observed, change)
-                    .await?;
+                self.stage_tool(&mut next, &mut observed, change).await?;
                 next.validate().map_err(|_| error("too_large"))?;
                 for observed in observed.values() {
                     self.catalog.enable(observed).await?;
@@ -753,12 +749,9 @@ impl Policy {
                 }
                 let mut observed = BTreeMap::new();
                 for change in changes {
-                    self.stage_tool(&mut next, &mut cleanup, &mut observed, change)
-                        .await?;
+                    self.stage_tool(&mut next, &mut observed, change).await?;
                 }
                 next.validate().map_err(|_| error("too_large"))?;
-                // A contract re-enabled by a later entry is not cleaned up.
-                cleanup.retain(|contract| next.contracts.get(contract).is_none_or(|c| !c.enabled));
                 for observed in observed.values() {
                     self.catalog.enable(observed).await?;
                 }
@@ -1110,7 +1103,7 @@ impl Policy {
                             .as_ref()
                             .is_some_and(|p| p.identity == c.provider)
                 });
-                tools.push(json!({"port":port.name,"fingerprint":fingerprint,"kind":observed.shape(&port.name).expect("compiled shape").kind(),"delivery":observed.shape(&port.name).expect("compiled shape").delivery(),"eligible":port.name!="runtime.guide","selected":selected.is_some(),"reviewRequired":selected.is_some_and(|t|t.fingerprint!=fingerprint)||selected.is_some()&&!matches}));
+                tools.push(json!({"port":port.name,"description":port.description,"fingerprint":fingerprint,"kind":observed.shape(&port.name).expect("compiled shape").kind(),"delivery":observed.shape(&port.name).expect("compiled shape").delivery(),"eligible":port.name!="runtime.guide","selected":selected.is_some(),"reviewRequired":selected.is_some_and(|t|t.fingerprint!=fingerprint)||selected.is_some()&&!matches}));
             }
             return Ok(
                 json!({"contracts":[],"nextCursor":null,"tools":tools,"nextOffset":(offset+32<ports.len()).then_some(offset+32)}),
