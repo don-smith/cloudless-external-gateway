@@ -8,6 +8,32 @@ The Backend implements typed configuration/status, shared exact-tool policy, ver
 
 Native ordinary/streaming CLI access is also embedded in the same executable; see [CLI usage and client custody](docs/cli.md). Recognized managed command/skill preview, publication and recovery modules are now implemented and filesystem-tested. App-led setup, activation refresh wiring and native selection are implemented; installed/native qualification and Don-owned M1–M5 observations remain pending.
 
+## Install
+
+Install the latest release with one command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/don-smith/cloudless-package-ci/main/install-package.sh | sh -s cloudless-external-gateway
+```
+
+The script downloads the build for your computer (macOS on Apple silicon, or Linux on x86_64), checks it against the release's `SHA256SUMS`, and unzips it into `~/cloudless/desktop/packages/team.cloudless.external-gateway/`. It asks before it creates that folder. Then, in Cloudless, install the Package from that folder. To update, run the command again and reload the Package in Cloudless.
+
+On a headless Linux Host, add `--headless`: it installs the build without GTK and the `external-gateway-setup` command into `~/cloudless/headless/packages/`. Then follow [Install External Gateway on a headless Linux Host](docs/headless-install.md).
+
+To install without the script:
+
+1. Download the zip for your computer from the [latest release](https://github.com/don-smith/cloudless-external-gateway/releases/latest).
+2. Unzip it into `~/cloudless/desktop/packages/`, which gives `~/cloudless/desktop/packages/team.cloudless.external-gateway/`.
+3. On macOS, clear the download quarantine, or Gatekeeper blocks the unsigned Backend when Cloudless starts it:
+
+   ```sh
+   xattr -dr com.apple.quarantine ~/cloudless/desktop/packages/team.cloudless.external-gateway
+   ```
+
+4. In Cloudless, install the Package from that folder.
+
+Releases are built by the shared [Cloudless Package CI](https://github.com/don-smith/cloudless-package-ci) workflow. To release, set the same version in `cloudless.package.json` and `package.json`, run the **Package** workflow on `main` from the Actions tab, then push a `v<version>` tag.
+
 ## Build and check
 
 Use Rust 1.99.1 and Node 24.20.0 or later from this standalone project. The source manifest declares one placeholder Backend for each supported target:

@@ -38,9 +38,9 @@ TEMPLATE = '''# External Gateway headless setup answers.
 host_app = "~/.local/lib/cloudless-headless/cloudless-headless"
 host_data_dir = "~/.local/share/cloudless-headless"
 
-# Package Directory to register. Copy dist/team.cloudless.external-gateway/ here first.
+# Package Directory to register. Install it here first with the install script's --headless option.
 # No symbolic links, and no parent directory may be group- or other-writable.
-package_dir = "~/.local/lib/cloudless-packages/team.cloudless.external-gateway"
+package_dir = "~/cloudless/headless/packages/team.cloudless.external-gateway"
 
 # Installing the Package accepts native-code risks. It runs with your account's authority:
 #   filesystem: writes ~/.local/bin/cdls and a private client store under ~/.local/share

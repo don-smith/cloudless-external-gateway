@@ -1,6 +1,6 @@
 # Install External Gateway on a headless Linux Host
 
-Use this guide to build External Gateway, install it on a headless Cloudless
+Use this guide to install External Gateway on a headless Cloudless
 Installation, and set it up in each Workspace. When you finish, external agents
 on the same machine can call Workspace tools through `~/.local/bin/cdls`.
 
@@ -33,51 +33,34 @@ listener, connects the Workspace, and sets the tool selection, from one answers
 file. It reads the current state first and changes only what differs, so you
 can run it again at any time. It needs `python3` 3.11 or later and no secret.
 
-1. Build the Package. Release archives do not exist yet, so build it on a
-   native Linux x86_64 build machine, which can be the target machine. The build
-   machine needs rustup, Node.js and npm, git, a C toolchain, and binutils
-   (`strip`, which a test needs). From a clean checkout of this repository:
+1. Install the latest release's headless build and its setup command. You
+   need `curl`, `unzip` and `sha256sum`:
 
    ```sh
-   npm ci
-   npm run build:headless
+   curl -fsSL https://raw.githubusercontent.com/don-smith/cloudless-package-ci/main/install-package.sh | sh -s cloudless-external-gateway --headless
    ```
 
-   The build validates the result and runs a smoke launch of the Backend. It
-   writes the Package Directory `dist/team.cloudless.external-gateway/` and the
-   setup command `dist/external-gateway-setup`. If several builds share the
-   build machine, run each under one lock, for example
-   `flock ~/src/.heavy-build.lock npm run build:headless`.
+   The script checks the download against the release's `SHA256SUMS`, then
+   writes the Package Directory
+   `~/cloudless/headless/packages/team.cloudless.external-gateway/` and the
+   setup command `~/cloudless/headless/packages/external-gateway-setup`. It asks
+   before it creates `~/cloudless/headless/packages`; add `--yes` to skip the
+   question. To install a particular release, add `--version <x.y.z>`.
 
-2. On the target, create the Packages directory. The Gateway checks every
-   directory above its own executable: each one must be owned by you or by
-   `root`, must not be group- or other-writable, and must not be a symbolic
-   link. Ubuntu's default `0002` umask makes `mkdir -p` create group-writable
-   directories, so use `umask 077`:
+   The Gateway checks every directory above its own executable: each one must
+   be owned by you or by `root`, must not be group- or other-writable, and must
+   not be a symbolic link. The script creates its folders private to you and
+   warns about any directory above them that is group- or other-writable, which
+   is common under Ubuntu's default `0002` umask. Fix each one it names with
+   `chmod go-w <dir>`. Do not edit any file inside the Package Directory; the
+   Host checks the declared sizes and digests.
 
-   ```sh
-   umask 077
-   mkdir -p ~/.local/lib/cloudless-packages
-   chmod go-w ~ ~/.local ~/.local/lib
-   ```
+   To build from source instead, see [Build from source](#build-from-source).
 
-3. From the build machine, copy the Package Directory and the setup command
-   beside it. Copy each one by name. Do not copy all of `dist/` into
-   `cloudless-packages`, because `--delete` there would remove other Packages.
-   Do not use a symbolic link, and do not edit any file after the copy; the Host
-   checks the declared sizes, digests, and modes:
+2. Write the answers template, then fill it in:
 
    ```sh
-   rsync -a --delete ~/src/external-gateway-package/dist/team.cloudless.external-gateway/ target:.local/lib/cloudless-packages/team.cloudless.external-gateway/
-   rsync -a ~/src/external-gateway-package/dist/external-gateway-setup target:.local/lib/cloudless-packages/external-gateway-setup
-   ```
-
-   If the build machine is the target, use `cp -a` instead.
-
-4. Write the answers template, then fill it in:
-
-   ```sh
-   ~/.local/lib/cloudless-packages/external-gateway-setup --print-template ~/gateway-answers.toml
+   ~/cloudless/headless/packages/external-gateway-setup --print-template ~/gateway-answers.toml
    ```
 
    - Set `workspace` to the Workspace name as shown in the desktop app, or its
@@ -97,10 +80,10 @@ can run it again at any time. It needs `python3` 3.11 or later and no secret.
      turns off every tool and Package that the file does not name, including
      tools that someone selected in the Gateway settings since the last run.
 
-5. Apply it:
+3. Apply it:
 
    ```sh
-   ~/.local/lib/cloudless-packages/external-gateway-setup --answers ~/gateway-answers.toml
+   ~/cloudless/headless/packages/external-gateway-setup --answers ~/gateway-answers.toml
    ```
 
    Setup first prints `workspace: <name> <id>`. Each step then prints one line,
@@ -174,19 +157,60 @@ Installation's Workspace Person.
 
 ## Update the Package
 
-Build the new version, copy it over the same directory, and reload it:
+Run the install command again, then reload the Package. The script replaces
+the Package Directory and the setup command in place:
 
 ```sh
-rsync -a --delete ~/src/external-gateway-package/dist/team.cloudless.external-gateway/ target:.local/lib/cloudless-packages/team.cloudless.external-gateway/
-rsync -a ~/src/external-gateway-package/dist/external-gateway-setup target:.local/lib/cloudless-packages/external-gateway-setup
+curl -fsSL https://raw.githubusercontent.com/don-smith/cloudless-package-ci/main/install-package.sh | sh -s cloudless-external-gateway --headless
 source ~/.config/cloudless-headless/helpers.sh
 tm packages reload --package team.cloudless.external-gateway
 ```
+
+### Move an install from `~/.local/lib/cloudless-packages`
+
+Earlier versions of this guide installed into `~/.local/lib/cloudless-packages`.
+Setup refuses a Package that is registered from a different directory, so move
+the registration by hand. Removing a Package keeps its data, including each
+Workspace's listener, connection and tool selection:
+
+1. Install with the command above.
+2. Remove the old registration:
+
+   ```sh
+   source ~/.config/cloudless-headless/helpers.sh
+   tm packages remove --package team.cloudless.external-gateway
+   ```
+
+3. In each answers file, set `package_dir` to
+   `~/cloudless/headless/packages/team.cloudless.external-gateway` and
+   `accept_native_code_risks = true`.
+4. Run setup with each answers file. The first run installs the Package from the
+   new directory; each run should end `ready`.
+5. Remove `~/.local/lib/cloudless-packages/team.cloudless.external-gateway` and
+   `~/.local/lib/cloudless-packages/external-gateway-setup`.
 
 Reload applies to every Workspace. Each Workspace keeps its listener port,
 tool selection, and connection. Then run
 `external-gateway-setup --answers` with each Workspace's answers file. It
 updates `cdls` when needed.
+
+## Build from source
+
+To build the Package yourself, use a native Linux x86_64 machine, which can be
+the target. It needs rustup, Node.js and npm, git, a C toolchain, and binutils
+(`strip`, which a test needs). From a clean checkout of this repository:
+
+```sh
+npm ci
+npm run build:headless
+```
+
+The build validates the result and runs a smoke launch of the Backend. It
+writes the Package Directory `dist/team.cloudless.external-gateway/` and the
+setup command `dist/external-gateway-setup`. Copy each one by name into
+`~/cloudless/headless/packages/` on the target, with `rsync -a --delete` for the
+Package Directory or `cp -a` on the same machine. Do not copy all of `dist/`, do
+not use a symbolic link, and create the folder under `umask 077`.
 
 ## Manual setup (reference)
 
