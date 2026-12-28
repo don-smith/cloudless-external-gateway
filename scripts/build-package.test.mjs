@@ -13,7 +13,7 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "build-package.mjs"
  * `host`; the stub `cargo` and `npm` record that they were called. A refusal must happen before
  * either runs.
  */
-async function build(host, argv) {
+async function build(host, argv, headless = false) {
   const stubs = await mkdtemp(join(tmpdir(), "cloudless-build-test-"));
   const calls = join(stubs, "calls.log");
   try {
@@ -24,7 +24,7 @@ async function build(host, argv) {
     for (const tool of ["rustc", "cargo", "npm"]) await chmod(join(stubs, tool), 0o755);
     const { RUSTC: _rustc, ...env } = process.env;
     const result = spawnSync(process.execPath, [script, ...argv], {
-      env: { ...env, PATH: `${stubs}${delimiter}${process.env.PATH}` },
+      env: { ...env, CLOUDLESS_HEADLESS_BUILD: headless ? "1" : "", PATH: `${stubs}${delimiter}${process.env.PATH}` },
       encoding: "utf8",
     });
     const called = await readFile(calls, "utf8").catch(() => "");
@@ -48,8 +48,16 @@ for (const { name, host, argv, code } of [
   });
 }
 
-test("runs Cargo for exactly the selected native target", async () => {
-  const { status, called } = await build("x86_64-unknown-linux-gnu", ["--target", "x86_64-unknown-linux-gnu"]);
+test("headless Linux builds omit GTK for the selected native target", async () => {
+  const { status, called } = await build("x86_64-unknown-linux-gnu", ["--target", "x86_64-unknown-linux-gnu"], true);
   assert.equal(status, 1, "the stub cargo fails, which ends the build");
   assert.equal(called, "cargo build --release --locked --target x86_64-unknown-linux-gnu\n");
+});
+
+test("ordinary builds enable the GTK chooser on Linux only", async () => {
+  for (const target of ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]) {
+    const { called } = await build(target, []);
+    const features = target.startsWith("x86_64") ? " --features linux-desktop-picker" : "";
+    assert.equal(called, `cargo build --release --locked --target ${target}${features}\n`);
+  }
 });

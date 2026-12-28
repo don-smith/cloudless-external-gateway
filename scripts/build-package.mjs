@@ -31,7 +31,8 @@ try {
   const native = nativeTarget({ cwd: projectRoot });
   const target = selectTarget({ requested, native });
   process.stdout.write(`Building team.cloudless.external-gateway for ${target}\n`);
-  run("cargo", ["build", "--release", "--locked", "--target", target]);
+  const picker = target === "x86_64-unknown-linux-gnu" && process.env.CLOUDLESS_HEADLESS_BUILD !== "1";
+  run("cargo", ["build", "--release", "--locked", "--target", target, ...(picker ? ["--features", "linux-desktop-picker"] : [])]);
   run("npm", ["--workspace", "generated-package-ui", "run", "build"]);
   await assemblePackage({ projectRoot, target, native });
   await shipSetupScript({ projectRoot });

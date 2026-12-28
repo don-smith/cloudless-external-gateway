@@ -1,8 +1,11 @@
 //! Fixed private helper entry. On macOS, AppKit and synchronous RFD execute on the OS
-//! main thread. On other targets the same private request and lifeline are validated,
-//! then the closed `picker_failed` terminal is emitted; no GUI dependency is compiled.
+//! main thread. Linux desktop builds use RFD's GTK3 folder picker, like the Shell.
+//! Headless builds validate the same private request and lifeline, then refuse.
 //! No Backend runtime, home lookup, Host stdio, credentials or setup writes.
-#[cfg(target_os = "macos")]
+#[cfg(any(
+    target_os = "macos",
+    all(target_os = "linux", feature = "linux-desktop-picker")
+))]
 use crate::picker::valid_path;
 use crate::picker::{FRAME_BYTES, REQUEST};
 use serde_json::json;
@@ -43,16 +46,25 @@ pub fn entry() -> u8 {
     }
     choose()
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(
+    target_os = "macos",
+    all(target_os = "linux", feature = "linux-desktop-picker")
+)))]
 fn choose() -> u8 {
     fail("picker_failed")
 }
-#[cfg(target_os = "macos")]
+#[cfg(any(
+    target_os = "macos",
+    all(target_os = "linux", feature = "linux-desktop-picker")
+))]
 fn choose() -> u8 {
-    let Some(main) = objc2::MainThreadMarker::new() else {
-        return fail("picker_failed");
-    };
-    objc2_app_kit::NSApplication::sharedApplication(main).finishLaunching();
+    #[cfg(target_os = "macos")]
+    {
+        let Some(main) = objc2::MainThreadMarker::new() else {
+            return fail("picker_failed");
+        };
+        objc2_app_kit::NSApplication::sharedApplication(main).finishLaunching();
+    }
     let selected = rfd::FileDialog::new()
         .set_title("Choose a Cloudless skill folder")
         .pick_folder();

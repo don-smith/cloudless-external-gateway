@@ -94,7 +94,7 @@ impl Picker {
         })
     }
     /// Returns without hashing, spawning or waiting for the Person. Jobs are joined on lifecycle stop.
-    /// The native chooser exists only on macOS; other targets refuse here, before any
+    /// Builds without a native chooser refuse here, before any
     /// capacity, hashing or helper spawn, with the stable non-retryable
     /// `external_gateway.picker_unavailable`.
     pub fn choose(
@@ -102,7 +102,10 @@ impl Picker {
         setup: Arc<SetupCoordinator>,
         observer: CancellationToken,
     ) -> Result<EventSubscription> {
-        if !cfg!(target_os = "macos") {
+        if !cfg!(any(
+            target_os = "macos",
+            all(target_os = "linux", feature = "linux-desktop-picker")
+        )) {
             return Err(error("picker_unavailable"));
         }
         let mut m = self.memory.lock().expect("picker memory");

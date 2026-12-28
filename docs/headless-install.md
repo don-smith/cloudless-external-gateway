@@ -40,14 +40,14 @@ can run it again at any time. It needs `python3` 3.11 or later and no secret.
 
    ```sh
    npm ci
-   npm run build
+   npm run build:headless
    ```
 
    The build validates the result and runs a smoke launch of the Backend. It
    writes the Package Directory `dist/team.cloudless.external-gateway/` and the
    setup command `dist/external-gateway-setup`. If several builds share the
    build machine, run each under one lock, for example
-   `flock ~/src/.heavy-build.lock npm run build`.
+   `flock ~/src/.heavy-build.lock npm run build:headless`.
 
 2. On the target, create the Packages directory. The Gateway checks every
    directory above its own executable: each one must be owned by you or by

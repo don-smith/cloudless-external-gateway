@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "identity": "team.cloudless.external-gateway",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "presentation": {
     "displayName": "External Gateway",
     "description": "Person-authorized, explicitly selected Workspace Ports for external clients."

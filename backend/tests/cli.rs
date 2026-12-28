@@ -19,7 +19,10 @@ fn help_and_version_are_offline() {
     assert!(version.status.success());
     assert_eq!(
         String::from_utf8(version.stdout).unwrap(),
-        "cdls 1.1.0 (CLI 1)\n"
+        format!(
+            "cdls {} (CLI 1)\n",
+            cloudless_generated_package_backend::PACKAGE_VERSION
+        )
     );
 }
 #[path = "support/cli_support.rs"]
@@ -418,7 +421,7 @@ fn licenses_are_offline_embedded_and_reject_other_arguments() {
         .collect::<String>();
     assert_eq!(
         hash,
-        "ff2bb4dd66109387117ba7142049b608ec58a2d225ee4712d06adde9785e243f"
+        "f02c095ac8ba99b9f57b8266440b98ba1498d18c65b8b43cf9746ab7250006b9"
     );
     // Independent original registry notice, not an expectation decoded by the CLI.
     let rfd = include_bytes!("fixtures/notices/rfd-0.16.1-LICENSE");
@@ -439,6 +442,7 @@ fn licenses_are_offline_embedded_and_reject_other_arguments() {
     let text = String::from_utf8(output.stdout).unwrap();
     for required in [
         "rfd 0.16.1",
+        "gtk-sys 0.18.2",
         "objc2 0.6.5",
         "rustix 1.1.4",
         "Copyright (c) 2022 Bartłomiej Maryńczak",
@@ -602,7 +606,7 @@ fn embedded_literal_notice_checksums_are_intact() {
         );
         count += 1;
     }
-    assert_eq!(count, 83);
+    assert_eq!(count, 84);
 }
 /// Copies an executable through a separate `cp` process, so this multi-threaded test
 /// process never holds a write descriptor to it. On Linux a child that a parallel test

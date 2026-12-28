@@ -61,7 +61,7 @@ async fn initialize_for(
         child,
         json!({
             "kind":"initialize", "nonce":"bm9uY2U", "package":{
-                "identity":"team.cloudless.external-gateway", "version":"1.1.0",
+                "identity":"team.cloudless.external-gateway", "version":cloudless_generated_package_backend::PACKAGE_VERSION,
                 "manifestDigest":"0".repeat(64), "backendDigest":"1".repeat(64)
             }, "uiContractDigest":"2".repeat(64), "processGeneration":"1",
             "workspace":{"id":workspace,"name":"Entry test"},

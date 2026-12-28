@@ -25,10 +25,7 @@ production-home setup is not part of build or smoke validation.
 
 ## Native chooser (Package 1.1.0)
 
-The chooser and its dependencies are macOS-only: RFD, objc2 and objc2-app-kit are
-`[target.'cfg(target_os = "macos")'.dependencies]` in `backend/Cargo.toml`. Root
-workspace pins and Cargo.lock are unchanged, and the Linux Backend compiles none of
-them. Exact approved direct pins are RFD `=0.16.1` (default features off), objc2
+The macOS chooser uses RFD, objc2 and objc2-app-kit. The optional Linux desktop build uses the same RFD pin with `gtk3`, plus the system GTK3 libraries. Its nine gtk-rs `-sys` crates are MIT licensed and their registry notices are embedded. Headless builds omit this dependency. Existing direct workspace pins are unchanged. Exact approved direct pins are RFD `=0.16.1` (default features off), objc2
 `=0.6.5`, and objc2-app-kit `=0.3.2` (default features off, `std` and
 `NSApplication`). The latter explicit dependency initializes AppKit on the helper's
 OS main thread before synchronous RFD. No async dialog, portal, interpreter,
@@ -57,10 +54,9 @@ license clearance. Required notices are embedded in
 `backend/resources/THIRD_PARTY_NOTICES.json` with per-component source URLs, tags,
 registry versions, authors and literal-text checksums. The static resource also
 retains encountered existing production notices, including rustix LLVM exception
-and Cloudless notices (114 native normal dependency components across both
-supported targets, 83 distinct literal notices). The component list is the union
+and Cloudless notices (123 native normal dependency components including the Linux desktop build, 84 distinct literal notices). The original 114-component baseline is the union
 of `cargo tree -e normal` for `aarch64-apple-darwin` (113 components) and
-`x86_64-unknown-linux-gnu` (104 components): ten chooser components are macOS-only,
+`x86_64-unknown-linux-gnu` (104 components): ten chooser components belong to the macOS chooser in this baseline,
 and `linux-raw-sys` 0.12.1, rustix's Linux backend, is Linux-only. Its three
 license files are byte-identical to rustix's stored texts and are referenced by
 SHA-256; its COPYRIGHT names linux-raw-sys, so that text is stored literally. A
@@ -74,11 +70,11 @@ Final `otool -L` (macOS) or `ldd` (Linux) inspection records system library
 dependencies separately from native/manual acquired-artifact execution qualification.
 
 The resource is a JSON-escaped UTF-8 string so literal upstream CRLF/trailing
-spaces are retained without whitespace-check exceptions. The 297,656 decoded
-bytes have SHA-256 `ff2bb4dd66109387117ba7142049b608ec58a2d225ee4712d06adde9785e243f`;
+spaces are retained without whitespace-check exceptions. The 301,788 decoded
+bytes have SHA-256 `f02c095ac8ba99b9f57b8266440b98ba1498d18c65b8b43cf9746ab7250006b9`;
 per-notice original byte hashes remain inside the decoded provenance. Exact raw
 RFD source notice is also an independent test fixture. Native tests pin original
 CRLF/trailing spaces; assembly compares a separate JavaScript JSON decode against
 the Rust CLI output and the encoded resource against the executable bytes.
 
-Encoded resource SHA-256: `596018d981d7fe5f0ed1d9ab26778c2c68382d932a7874932cdcc0b24f326770`.
+Encoded resource SHA-256: `2ada68873924df4350d6fb2504b46b52772a69f1d5f02bb1e19864d791b8dba1`.

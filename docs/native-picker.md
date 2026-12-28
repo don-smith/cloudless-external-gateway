@@ -1,12 +1,15 @@
 # Package-owned folder selection
 
-The native folder chooser exists only on macOS (`aarch64-apple-darwin`). Its RFD,
-objc2 and objc2-app-kit dependencies are macOS-only Cargo target dependencies, so
-the Linux Backend compiles none of them. On Linux (and any other non-macOS target),
+On Apple Silicon macOS the native chooser uses RFD/AppKit. The x86_64 Linux
+**desktop** build (`npm run build`) uses RFD/GTK3, the same native folder
+dialog implementation as Cloudless Desktop’s Add Personal Package. The dialog
+belongs to the Gateway helper, not the Shell window. GTK3 development files
+are required to build it, and GTK3 runtime libraries are required by the
+resulting executable (including its `cdls` copy). Use `npm run build:headless` on Linux for a GTK-free executable. In builds without a chooser,
 `external-gateway.setup.choose-skill-folder` refuses immediately with the
 non-retryable `external_gateway.picker_unavailable`, before it takes picker
 capacity, hashes the admitted executable or spawns a helper. Setup that installs
-no skill, including the CLI and connection actions, is unaffected. On Linux the
+no skill, including the CLI and connection actions, is unaffected. In such builds the
 private `--cdls-picker` entry still validates the exact request and lifeline as
 below, then emits the closed `picker_failed` error terminal; the private helper
 protocol and its error set are unchanged.
@@ -78,8 +81,8 @@ Manual token revoke remains available; managed rotation goes through setup.
 
 `picker-fixture` is an unassembled fault/lifeline executable with private physical
 roots, not a native dialog. Protocol/child/32-second health-and-real-call tests
-qualify parent ownership and bounded pipes; they subscribe through the production
-chooser path, so they run only on macOS. On other targets a refusal test proves
+qualify parent ownership and bounded pipes on macOS and Linux desktop builds. On
+headless builds a refusal test proves
 `picker_unavailable` precedes hashing and spawn, and the parent-only SIGKILL
 lifeline test still runs; final artifact malformed-request
 smoke qualifies dispatch without opening a panel. No automated test resolves or

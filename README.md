@@ -34,7 +34,7 @@ The build is native only. It builds for the target that `rustc -vV` (or `$RUSTC 
 
 Each target ships a slightly different set of third-party components:
 
-- Only `aarch64-apple-darwin` ships the native folder chooser and its dependencies: `rfd` 0.16.1, `objc2` 0.6.5, `objc2-encode` 4.1.0, `objc2-foundation` 0.3.2 and `block2` 0.6.2 (MIT); `objc2-app-kit` 0.3.2, `objc2-core-foundation` 0.3.2 and `dispatch2` 0.3.1 (Zlib OR Apache-2.0 OR MIT); `raw-window-handle` 0.6.2 (MIT OR Apache-2.0 OR Zlib); and `log` 0.4.35 (MIT OR Apache-2.0).
+- For the Linux desktop, run `npm run build` with GTK3 development files installed. This enables the same RFD/GTK3 folder chooser as Cloudless Desktop and requires GTK3 runtime libraries. For a headless Linux deployment without GTK, use `npm run build:headless`. The macOS chooser uses: `rfd` 0.16.1, `objc2` 0.6.5, `objc2-encode` 4.1.0, `objc2-foundation` 0.3.2 and `block2` 0.6.2 (MIT); `objc2-app-kit` 0.3.2, `objc2-core-foundation` 0.3.2 and `dispatch2` 0.3.1 (Zlib OR Apache-2.0 OR MIT); `raw-window-handle` 0.6.2 (MIT OR Apache-2.0 OR Zlib); and `log` 0.4.35 (MIT OR Apache-2.0).
 - Only `x86_64-unknown-linux-gnu` ships `linux-raw-sys` 0.12.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), the Linux backend of `rustix`.
 
 The embedded notices that `cdls --licenses` prints cover the union of both targets, so a given binary may not contain every listed component. To list the full set for one target, run `cargo tree --locked -p cloudless-generated-package-backend -e normal --target <triple>`.
@@ -101,7 +101,7 @@ in-memory, not a new credential Journal/Completed form. No uninstall is provided
 Preview is read-only, accepts only an opaque folder selection, expires in ten
 minutes and is limited to four plans. Apply rechecks consent and returns an
 owned operation ID; cancelling a UI observer does not cancel accepted work.
-On macOS, the native folder picker supplies a bounded mount-scoped selection lease; other targets refuse
+On macOS and in the Linux desktop build, the native folder picker supplies a bounded mount-scoped selection lease; builds without a picker refuse
 it with `external_gateway.picker_unavailable`. Both views use the same coordinator controls.
 
 `setup.inspect` separately observes current CLI recognition/candidate change,

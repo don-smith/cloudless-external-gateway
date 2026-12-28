@@ -25,7 +25,13 @@ http.workspace = true
 bytes.workspace = true
 cloudless-package-contract = { path = "../vendor/cloudless/package-contract" }
 
-# The native folder chooser is macOS-only; other targets refuse before any helper work.
+# The Linux desktop build enables GTK; the headless Backend and CLI do not require it.
+[features]
+linux-desktop-picker = ["dep:rfd"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { workspace = true, features = ["gtk3"], optional = true }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 rfd.workspace = true
 objc2.workspace = true

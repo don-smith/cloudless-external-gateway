@@ -256,7 +256,7 @@ external cleanup after inspection; no false rollback/cleanup claim is made.
 A command can be published while skill publication fails; no access was authorized.
 
 The typed Backend coordinator supplies explicit consent and actual activation/
-reload refresh through an injected-home seam. Both mount views use the coordinator, and on macOS the native picker; other targets refuse the picker with `external_gateway.picker_unavailable`. Tests never invoke setup against the ordinary OS home. Acquired
+reload refresh through an injected-home seam. Both mount views use the coordinator, and on macOS or Linux desktop builds the native picker; headless builds refuse the picker with `external_gateway.picker_unavailable`. Tests never invoke setup against the ordinary OS home. Acquired
 native output execution/update and real harness skill discovery remain M1/M3/M4.
 
 
