@@ -71,10 +71,10 @@ tools = "all"
 # "all", for example "team.cloudless.conversations" = "all". runtime.guide is not a
 # selectable tool, so it is never listed.
 # [tools]
-# "team.cloudless.backlog" = ["backlog.changed", "ticket.create", "ticket.get", "ticket.list", "ticket.update"]
-# "team.cloudless.conversations" = ["channel.list", "message.changes", "message.page", "message.post", "messages.changed"]
-# "team.cloudless.documents" = ["comment.add", "comment.changes", "comment.thread", "comments.changed", "document.create", "document.list", "document.markdown", "document.revise", "documents.changed"]
-# "team.cloudless.exhibits" = ["draft.delete", "draft.update", "exhibit.list", "exhibit.read", "file.put", "file.read", "file.text", "file.write", "files.missing"]
+# "team.cloudless.backlog" = ["backlog.changed", "epic.archive", "epic.create", "epic.rename", "epic.restore", "member.list", "ticket.archive", "ticket.assign", "ticket.create", "ticket.get", "ticket.list", "ticket.move", "ticket.restore", "ticket.update"]
+# "team.cloudless.conversations" = ["channel.create", "channel.list", "message.around", "message.changes", "message.page", "message.post", "messages.changed"]
+# "team.cloudless.documents" = ["collection.archive", "collection.create", "collection.rename", "collection.restore", "comment.add", "comment.changes", "comment.list", "comment.reopen", "comment.resolve", "comment.thread", "comments.changed", "document.archive", "document.create", "document.list", "document.markdown", "document.move", "document.place", "document.rename", "document.restore", "document.revise", "documents.changed"]
+# "team.cloudless.exhibits" = ["draft.delete", "draft.history", "draft.restore", "draft.revision.delete", "draft.revision.read", "draft.update", "exhibit.list", "exhibit.read", "file.put", "file.read", "file.text", "file.write", "files.missing", "snapshot.archive", "snapshot.continue", "snapshot.list", "snapshot.publication.cancel", "snapshot.publication.pending", "snapshot.publication.status", "snapshot.publish", "snapshot.read", "snapshot.remove", "snapshot.restore", "snapshot.status", "snapshots.changed"]
 '''
 
 KEYS = {
