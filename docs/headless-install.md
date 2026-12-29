@@ -157,14 +157,24 @@ Installation's Workspace Person.
 
 ## Update the Package
 
-Run the install command again, then reload the Package. The script replaces
-the Package Directory and the setup command in place:
+If your Package is still in `~/.local/lib/cloudless-packages`, follow
+[Move an install](#move-an-install-from-locallibcloudless-packages) instead.
+The install command writes to `~/cloudless/headless/packages`, so a reload alone
+would keep running the old copy.
+
+Otherwise, run the install command again, then reload the Package. The script
+replaces the Package Directory and the setup command in place:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/don-smith/cloudless-package-ci/main/install-package.sh | sh -s cloudless-external-gateway --headless
 source ~/.config/cloudless-headless/helpers.sh
 tm packages reload --package team.cloudless.external-gateway
 ```
+
+Reload applies to every Workspace. Each Workspace keeps its listener port,
+tool selection, and connection. Then run
+`external-gateway-setup --answers` with each Workspace's answers file. It
+updates `cdls` when needed.
 
 ### Move an install from `~/.local/lib/cloudless-packages`
 
@@ -185,14 +195,10 @@ Workspace's listener, connection and tool selection:
    `~/cloudless/headless/packages/team.cloudless.external-gateway` and
    `accept_native_code_risks = true`.
 4. Run setup with each answers file. The first run installs the Package from the
-   new directory; each run should end `ready`.
+   new directory. Each run should end with a `summary:` line that reports
+   `0 stopped`.
 5. Remove `~/.local/lib/cloudless-packages/team.cloudless.external-gateway` and
    `~/.local/lib/cloudless-packages/external-gateway-setup`.
-
-Reload applies to every Workspace. Each Workspace keeps its listener port,
-tool selection, and connection. Then run
-`external-gateway-setup --answers` with each Workspace's answers file. It
-updates `cdls` when needed.
 
 ## Build from source
 
